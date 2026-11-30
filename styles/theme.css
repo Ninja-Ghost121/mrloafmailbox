@@ -3,13 +3,25 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-html, body {
+html {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
   margin: 0;
   padding: 0;
   width: 100%;
   min-height: 100dvh;
-  overflow-x: hidden;
-  overscroll-behavior-y: none;
+  overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scroll-smooth-touch {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 
 button, input, textarea, select, label {

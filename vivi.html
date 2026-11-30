@@ -92,8 +92,8 @@
 
     <main id="main-container" class="w-full flex-1 flex flex-col min-h-0">
       <!-- LETTERS TAB -->
-      <section id="tab-letters" class="w-full px-3 sm:px-5 pt-3.5 pb-28 space-y-4">
-        <div class="ad-surface bg-cream/92 border border-gold/30 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <section id="tab-letters" class="w-full max-w-6xl mx-auto px-3.5 sm:px-6 pt-4 pb-28 space-y-4">
+        <div class="ad-surface bg-cream/92 border border-gold/30 rounded-2xl p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div class="flex items-center gap-2 min-w-0">
             <span id="mailbox-flag-dot" class="w-2.5 h-2.5 rounded-full bg-gold/40 shrink-0"></span>
             <h2 id="mailbox-headline" class="ad-heading font-display text-base sm:text-lg font-semibold text-rosewood truncate">Mailbox</h2>
@@ -131,7 +131,7 @@
           </button>
         </div>
 
-        <div id="letters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+        <div id="letters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch"></div>
 
         <div id="empty-state" class="hidden ad-surface bg-cream/80 border border-dashed border-gold/40 rounded-2xl p-10 text-center">
           <span class="material-symbols-rounded icon-filled text-[32px] text-burgundy/40 mb-1.5 block">mark_email_read</span>
@@ -140,9 +140,10 @@
       </section>
 
       <!-- CHAT TAB -->
-      <section id="tab-chat" class="hidden w-full flex-1 flex flex-col min-h-0 overflow-hidden chat-wall-blush">
-        <div id="chat-topbar" class="shrink-0 px-3 sm:px-5 py-2 border-b border-gold/20 bg-white/75 backdrop-blur-md flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
+      <section id="tab-chat" class="hidden w-full max-w-4xl mx-auto flex-1 flex flex-col min-h-0 overflow-hidden sm:py-3 sm:px-4">
+        <div id="chat-frame" class="flex-1 min-h-0 flex flex-col overflow-hidden sm:rounded-3xl sm:border sm:border-gold/30 sm:shadow-xl chat-wall-blush">
+        <div id="chat-topbar" class="shrink-0 px-3 sm:px-5 py-2.5 border-b border-gold/20 bg-white/75 backdrop-blur-md flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-full bg-gradient-to-br from-rose-500 to-burgundy text-white flex items-center justify-center text-sm shadow-sm shrink-0">💋</div>
             <div class="min-w-0">
               <p id="chat-partner-name" class="font-display text-sm sm:text-base font-semibold leading-tight truncate">Bittu</p>
@@ -161,7 +162,7 @@
           </div>
         </div>
 
-        <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2.5 sm:px-5 py-3 space-y-2.5"></div>
+        <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth-touch px-3 sm:px-5 py-3 space-y-2.5"></div>
 
         <div id="chat-typing-bar" class="hidden shrink-0 px-4 py-1 text-[11px] font-medium flex items-center gap-1.5">
           <span class="inline-flex items-center gap-0.5 text-rose-500">
@@ -207,6 +208,7 @@
             </button>
           </form>
         </div>
+        </div>
       </section>
     </main>
   </div>
@@ -244,7 +246,7 @@
     </div>
 
     <div id="unfolded-stage" class="hidden relative z-10 w-full max-w-3xl max-h-[92dvh] flex flex-col animate-unfold">
-      <div id="reader-paper" class="w-full max-h-[92dvh] overflow-y-auto overscroll-contain rounded-2xl sm:rounded-3xl border shadow-2xl p-2 sm:p-3.5 relative">
+      <div id="reader-paper" class="w-full max-h-[92dvh] overflow-y-auto overscroll-contain scroll-smooth-touch rounded-2xl sm:rounded-3xl border shadow-2xl p-2 sm:p-3.5 relative">
         <div id="reader-inner-frame" class="letter-inner-frame rounded-xl sm:rounded-2xl p-4 sm:p-7 relative">
           <div id="reader-kisses-layer" class="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-xl sm:rounded-2xl"></div>
 
@@ -278,7 +280,7 @@
             </p>
           </div>
 
-          <div id="reader-burn-banner" class="hidden relative z-20 mb-4 px-3 py-2 rounded-xl bg-burgundy/15 border border-burgundy/35 flex items-center gap-2 text-[11px] font-semibold text-burgundy">
+          <div id="reader-burn-banner" class="hidden relative z-20 mb-4 px-3 py-2 rounded-xl bg-burgundy text-cream flex items-center gap-2 text-[11px] font-semibold shadow-sm">
             <span class="material-symbols-rounded icon-filled text-[15px] animate-heartbeat">local_fire_department</span>
             <span id="reader-burn-text">Deletes after closing 🔥</span>
           </div>
@@ -331,7 +333,7 @@
               <button id="claim-coupon-btn" type="button" class="px-4 py-1.5 rounded-full bg-burgundy text-cream text-xs font-semibold shadow-sm hover:brightness-110 active:scale-95 shrink-0 flex items-center justify-center gap-1">
                 <span>Claim</span>
               </button>
-              <span id="coupon-claimed-badge" class="hidden px-3 py-1 rounded-full bg-burgundy/15 border border-burgundy/30 text-burgundy text-[11px] font-semibold shrink-0 inline-flex items-center justify-center gap-1">
+              <span id="coupon-claimed-badge" class="hidden px-3 py-1 rounded-full bg-burgundy text-cream text-[11px] font-semibold shrink-0 inline-flex items-center justify-center gap-1">
                 <span class="material-symbols-rounded icon-filled text-[13px]">verified</span>
                 <span>Claimed</span>
               </span>

@@ -39,7 +39,7 @@ export function initChatView({ userRole, isVisible }) {
   let typingTimer = null;
 
   const els = {
-    tabChat: document.getElementById('tab-chat'),
+    tabChat: document.getElementById('chat-frame') || document.getElementById('tab-chat'),
     chatTopbar: document.getElementById('chat-topbar'),
     chatPartnerName: document.getElementById('chat-partner-name'),
     chatWallBtn: document.getElementById('chat-wall-btn'),

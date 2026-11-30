@@ -391,9 +391,14 @@ export function setShellActiveTab(tabId) {
 
   const isChat = tabId === 'chat';
   const appShell = document.getElementById('app-shell');
+  const mainContainer = document.getElementById('main-container');
   if (appShell) {
     appShell.classList.toggle('h-[100dvh]', isChat);
+    appShell.classList.toggle('max-h-[100dvh]', isChat);
     appShell.classList.toggle('overflow-hidden', isChat);
+  }
+  if (mainContainer) {
+    mainContainer.classList.toggle('overflow-hidden', isChat);
   }
   setCatVisible(!isChat);
 
@@ -438,10 +443,11 @@ export function mountSharedShell({ role, initialTab, onTabChange }) {
 
   const headerMount = document.getElementById('shell-header');
   if (headerMount) {
+    headerMount.className = 'sticky top-0 z-30 shrink-0 w-full';
     headerMount.innerHTML = `
-      <header id="app-header" class="ad-surface sticky top-0 z-30 w-full backdrop-blur-md bg-parchment/92 border-b border-gold/25 shrink-0">
-        <div class="w-full px-3 sm:px-5 pt-2 pb-1.5 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
+      <header id="app-header" class="ad-surface w-full backdrop-blur-md bg-parchment/92 border-b border-gold/25">
+        <div class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-y-2 gap-x-3">
+          <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-full bg-gradient-to-br from-burgundy to-rosewood flex items-center justify-center text-cream shrink-0 shadow-sm ring-2 ring-blush/80">
               <span class="material-symbols-rounded icon-filled text-[16px]">favorite</span>
             </div>
@@ -450,6 +456,10 @@ export function mountSharedShell({ role, initialTab, onTabChange }) {
               <span id="header-streak-badge" class="hidden ad-muted text-[10px] font-semibold text-burgundy/85 block leading-tight truncate"></span>
             </div>
           </div>
+
+          <nav class="order-3 w-full sm:order-none sm:w-auto ad-pill flex items-center bg-cream border border-gold/25 rounded-full p-0.5 shadow-sm">
+            ${navHtml}
+          </nav>
 
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="pulse-open-btn" type="button" title="Send Heartbeat" class="h-8 px-2.5 sm:px-3 rounded-full text-[11px] font-semibold text-cream bg-gradient-to-r from-burgundy via-rose-600 to-burgundy shadow-sm hover:brightness-110 active:scale-95 transition-all flex items-center gap-1">
@@ -469,22 +479,18 @@ export function mountSharedShell({ role, initialTab, onTabChange }) {
           </div>
         </div>
 
-        <div class="w-full px-3 sm:px-5 pb-2">
-          <nav class="ad-pill w-full sm:w-auto sm:inline-flex flex items-center bg-cream border border-gold/25 rounded-full p-0.5 shadow-sm">
-            ${navHtml}
-          </nav>
-        </div>
-
-        <div class="border-t border-gold/15 bg-black/[0.02] px-3 sm:px-5 py-1 flex items-center justify-between gap-2 text-[10px]">
-          <div class="inline-flex items-center gap-1.5 min-w-0 truncate font-medium">
-            <span class="relative flex h-2 w-2 shrink-0">
-              <span id="partner-activity-ping" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"></span>
-              <span id="partner-activity-dot" class="relative inline-flex rounded-full h-2 w-2 bg-stone-300"></span>
-            </span>
-            <span id="partner-activity-icon" class="material-symbols-rounded text-[12px] opacity-75 shrink-0">schedule</span>
-            <span id="partner-activity-text" class="truncate ad-heading text-rosewood">${partnerName} • Offline</span>
+        <div class="border-t border-gold/15 bg-black/[0.02]">
+          <div class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-1 flex items-center justify-between gap-2 text-[10px]">
+            <div class="inline-flex items-center gap-1.5 min-w-0 truncate font-medium">
+              <span class="relative flex h-2 w-2 shrink-0">
+                <span id="partner-activity-ping" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"></span>
+                <span id="partner-activity-dot" class="relative inline-flex rounded-full h-2 w-2 bg-stone-300"></span>
+              </span>
+              <span id="partner-activity-icon" class="material-symbols-rounded text-[12px] opacity-75 shrink-0">schedule</span>
+              <span id="partner-activity-text" class="truncate ad-heading text-rosewood">${partnerName} • Offline</span>
+            </div>
+            <span id="self-activity-label" class="ad-muted text-[10px] text-mutedink shrink-0">You: Online</span>
           </div>
-          <span id="self-activity-label" class="ad-muted text-[10px] text-mutedink shrink-0">You: Online</span>
         </div>
       </header>
     `;

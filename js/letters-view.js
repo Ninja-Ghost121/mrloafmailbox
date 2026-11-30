@@ -261,13 +261,13 @@ export function initLettersView({ userRole }) {
 
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'group text-left w-full rounded-2xl sm:rounded-3xl border transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99] focus:outline-none relative overflow-hidden';
+      card.className = 'group text-left w-full h-full min-h-[200px] flex flex-col rounded-2xl sm:rounded-3xl border transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99] focus:outline-none relative overflow-hidden';
 
       const isSealedForViviiii = !letter.isRead && userRole === 'viviiii';
       if (isSealedForViviiii) {
-        card.classList.add('bg-cream', 'tex-linen', 'border-gold/45', 'shadow-md', 'hover:shadow-xl', 'p-6');
+        card.classList.add('bg-cream', 'tex-linen', 'border-gold/45', 'shadow-md', 'hover:shadow-xl', 'p-6', 'items-center', 'justify-center');
         card.innerHTML = `
-          <div class="py-5 flex flex-col items-center justify-center text-center gap-3.5">
+          <div class="py-3 flex flex-col items-center justify-center text-center gap-3.5 w-full">
             <div class="transition-transform duration-300 group-hover:scale-110">
               ${createHeartWaxSealSVG(letter.seal, 72)}
             </div>
@@ -282,18 +282,20 @@ export function initLettersView({ userRole }) {
         const totalReacts = Object.values(letter.reactions || {}).reduce((a, b) => a + Number(b || 0), 0);
         const kc = getKissCounts(letter);
 
-        card.classList.add(theme.bg, theme.text, theme.border, tex.cls, 'shadow-sm', 'hover:shadow-lg', 'p-4', 'sm:p-5');
+        card.classList.add(theme.bg, theme.text, theme.border, tex.cls, 'shadow-sm', 'hover:shadow-lg', 'p-4', 'sm:p-5', 'justify-between');
         card.innerHTML = `
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-[10px] uppercase tracking-wider opacity-70">${escapeHtml(formatDisplayDate(letter.date))}</span>
-            <div class="flex items-center gap-1">
-              ${userRole === 'bittu' ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase ${letter.isRead ? 'bg-black/10' : 'bg-burgundy text-cream'}">${letter.isRead ? 'Opened' : 'Sealed'}</span>` : ''}
-              ${letter.isFavorite ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-burgundy/15 text-burgundy inline-flex items-center gap-0.5"><span class="material-symbols-rounded icon-filled text-[10px]">favorite</span>Saved</span>' : ''}
+          <div class="w-full">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[10px] uppercase tracking-wider opacity-70">${escapeHtml(formatDisplayDate(letter.date))}</span>
+              <div class="flex items-center gap-1">
+                ${userRole === 'bittu' ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase ${letter.isRead ? 'bg-black/10' : 'bg-burgundy text-cream'}">${letter.isRead ? 'Opened' : 'Sealed'}</span>` : ''}
+                ${letter.isFavorite ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-burgundy/15 text-burgundy inline-flex items-center gap-0.5"><span class="material-symbols-rounded icon-filled text-[10px]">favorite</span>Saved</span>' : ''}
+              </div>
             </div>
+            <h3 class="font-display text-lg font-semibold mb-1.5 line-clamp-1">${escapeHtml(letter.title)}</h3>
+            <p class="${font.card} opacity-80 line-clamp-3">${escapeHtml(letter.body)}</p>
           </div>
-          <h3 class="font-display text-lg font-semibold mb-1 line-clamp-1">${escapeHtml(letter.title)}</h3>
-          <p class="${font.card} opacity-80 line-clamp-3">${escapeHtml(letter.body)}</p>
-          <div class="mt-3 pt-2.5 border-t border-current/15 flex items-center justify-between gap-1.5 flex-wrap text-[10px]">
+          <div class="w-full mt-3 pt-2.5 border-t border-current/15 flex items-center justify-between gap-1.5 flex-wrap text-[10px]">
             <div class="flex items-center gap-1 flex-wrap">
               ${letter.mood ? `<span class="px-2 py-0.5 rounded-full bg-black/10 font-medium">${escapeHtml(letter.mood)}</span>` : ''}
               ${letter.meta?.burnAfterRead ? '<span class="px-2 py-0.5 rounded-full bg-burgundy text-cream font-semibold">🔥 Burn</span>' : ''}
