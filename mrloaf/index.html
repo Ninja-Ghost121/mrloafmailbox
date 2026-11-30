@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Private</title>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238F162B'/%3E%3Crect x='11' y='18' width='42' height='28' rx='5' fill='%23FAF4EE'/%3E%3Cpath d='M13 20 L32 35 L51 20' fill='none' stroke='%23D4AF7A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='34' r='6.5' fill='%238F162B'/%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module">
+    import { applyTailwindTheme } from './js/config.js';
+    applyTailwindTheme();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,600&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,350..600,0..1,0" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/theme.css" />
+</head>
+<body class="antialiased selection:bg-burgundy/40 selection:text-cream">
+  <div id="ambient-fx-layer" class="pointer-events-none fixed inset-0 z-[4] overflow-hidden"></div>
+  <div id="candle-vignette" class="pointer-events-none fixed inset-0 z-[5]"></div>
+
+  <main class="relative z-10 min-h-[100dvh] flex items-center justify-center p-4">
+    <div id="passcode-card" class="relative w-full max-w-[348px] rounded-[2rem] ui-card backdrop-blur-2xl border shadow-[0_30px_80px_rgba(0,0,0,0.7)] p-7 sm:p-9 text-center space-y-6">
+      <div class="space-y-3">
+        <!-- Sculpted Crimson Heart Wax Seal -->
+        <div class="w-16 h-16 mx-auto flex items-center justify-center">
+          <svg viewBox="0 0 100 94" class="w-16 h-16 heart-seal-breathe overflow-visible">
+            <defs>
+              <radialGradient id="gate_seal" cx="36%" cy="28%" r="72%">
+                <stop offset="0%" stop-color="#BC3750" />
+                <stop offset="58%" stop-color="#8F162B" />
+                <stop offset="100%" stop-color="#550D1A" />
+              </radialGradient>
+            </defs>
+            <path d="M50 87 C 46 84, 10 61, 8 34 C 7 18, 19 7, 33 8 C 42 8.5, 47.5 14, 50 19.5 C 52.5 14, 58 8.5, 67 8 C 81 7, 93 18, 92 34 C 90 61, 54 84, 50 87 Z" fill="url(#gate_seal)" stroke="#4A0A16" stroke-width="2" stroke-linejoin="round" />
+            <path d="M50 77 C 46.5 74.5, 18 55.5, 16.5 34.5 C 15.8 23, 24 15.5, 34 16.2 C 41.5 16.8, 46.5 21.8, 50 27.5 C 53.5 21.8, 58.5 16.8, 66 16.2 C 76 15.5, 84.2 23, 83.5 34.5 C 82 55.5, 53.5 74.5, 50 77 Z" fill="none" stroke="rgba(255,245,238,0.28)" stroke-width="2" />
+            <path d="M23 30 C 23 22, 29 17.5, 36 18.5" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="3" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <div class="space-y-1">
+          <h1 class="font-display italic text-3xl font-medium tracking-tight ui-heading">After Midnight</h1>
+          <p class="text-[11px] uppercase tracking-[0.22em] ui-muted">Enter your passcode</p>
+        </div>
+      </div>
+
+      <div id="pin-dots" class="flex items-center justify-center gap-4 py-1">
+        <span class="pin-dot w-3 h-3 rounded-full border border-gold/45 transition-all duration-200"></span>
+        <span class="pin-dot w-3 h-3 rounded-full border border-gold/45 transition-all duration-200"></span>
+        <span class="pin-dot w-3 h-3 rounded-full border border-gold/45 transition-all duration-200"></span>
+        <span class="pin-dot w-3 h-3 rounded-full border border-gold/45 transition-all duration-200"></span>
+      </div>
+      <p id="pin-error" class="min-h-4 text-xs font-medium text-blush opacity-0 transition-opacity">Wrong passcode</p>
+
+      <div class="grid grid-cols-3 gap-2.5 max-w-[244px] mx-auto">
+        <button type="button" data-key="1" class="key-btn py-3.5 rounded-2xl ui-soft hover:bg-burgundy/30 active:scale-95 border text-lg font-medium ui-heading transition-all">1</button>
+        <button type="button" data-key="2" class="key-btn py-3.5 rounded-2xl ui-soft hover:bg-burgundy/30 active:scale-95 border text-lg font-medium ui-heading transition-all">2</button>
+        <button type="button" data-key="3" class="key-btn py-3.5 rounded-2xl ui-soft hover:bg-burgundy/30 active:scale-95 border text-lg font-medium ui-heading transition-all">3</button>
+        <button type="button" data-key="4" class="key-btn py-3.5 rounded-2xl ui-soft hover:bg-burgundy/30 active:scale-95 border text-lg font-medium ui-heading transition-all">4</button>
+        <button type="button" data-key="5" class="key-btn py-3.5 rounded-2xl ui-soft hover:bg-burgundy/30 active:scale-95 border text-lg font-medium ui-heading transition-all">5</button>
+        <button type="button" data-key="6" class="key-btn py-3.5 rounded-2xl ui-soft hover:bg-burgundy/30 active:scale-95 border text-lg font-medium ui-heading transition-all">6</button>
+        <button type="button" data-key="7" class="key-btn py-3.5 rounded-2xl ui-soft hover:bg-burgundy/30 active:scale-95 border text-lg font-medium ui-heading transition-all">7</button>
+        <button type="button" data-key="8" class="key-btn py-3.5 rounded-2xl ui-soft hover:bg-burgundy/30 active:scale-95 border text-lg font-medium ui-heading transition-all">8</button>
+        <button type="button" data-key="9" class="key-btn py-3.5 rounded-2xl ui-soft hover:bg-burgundy/30 active:scale-95 border text-lg font-medium ui-heading transition-all">9</button>
+        <button type="button" id="key-clear" class="py-3.5 rounded-2xl ui-soft hover:bg-burgundy/20 active:scale-95 border text-xs font-medium ui-muted transition-all">Clear</button>
+        <button type="button" data-key="0" class="key-btn py-3.5 rounded-2xl ui-soft hover:bg-burgundy/30 active:scale-95 border text-lg font-medium ui-heading transition-all">0</button>
+        <button type="button" id="key-back" class="py-3.5 rounded-2xl ui-soft hover:bg-burgundy/20 active:scale-95 border ui-muted flex items-center justify-center transition-all">
+          <span class="material-symbols-rounded text-[19px]">backspace</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    if (window.location.protocol === 'file:') {
+      document.addEventListener('DOMContentLoaded', function () {
+        var err = document.getElementById('pin-error');
+        if (err) {
+          err.textContent = 'Run "Start Local App.bat" or open http://localhost:3000';
+          err.classList.remove('opacity-0');
+        }
+      });
+    }
+  </script>
+  <script type="module" src="js/gate.js"></script>
+</body>
+</html>
