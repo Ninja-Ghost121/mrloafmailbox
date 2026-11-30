@@ -11,6 +11,7 @@ let toastTimer = null;
 let lastSeenPulseId = null;
 let lastNotifiedChatId = null;
 let currentActivity = 'online';
+let currentRole = null;
 
 export function showToast(msg) {
   const toast = document.getElementById('toast');
@@ -76,21 +77,21 @@ export function refreshAmbientFX(daylight = getDaylightPref()) {
   const layer = document.getElementById('ambient-fx-layer');
   if (!layer) return;
   layer.innerHTML = '';
-  const count = daylight ? 6 : 11;
+  const count = daylight ? 5 : 9;
   for (let i = 0; i < count; i++) {
     const mote = document.createElement('span');
-    const size = 3 + Math.random() * 4;
+    const size = 3 + Math.random() * 3.5;
     mote.className = 'candle-mote';
     mote.style.width = `${size}px`;
     mote.style.height = `${size}px`;
     mote.style.left = `${Math.random() * 98}%`;
     mote.style.background = daylight
-      ? 'rgba(212, 175, 122, 0.32)'
-      : (i % 2 === 0 ? 'rgba(234, 180, 191, 0.42)' : 'rgba(212, 175, 122, 0.44)');
-    mote.style.boxShadow = daylight ? 'none' : '0 0 8px rgba(212, 175, 122, 0.35)';
-    mote.style.setProperty('--mote-dur', `${15 + Math.random() * 12}s`);
+      ? 'rgba(212, 175, 122, 0.28)'
+      : (i % 2 === 0 ? 'rgba(234, 180, 191, 0.36)' : 'rgba(212, 175, 122, 0.38)');
+    mote.style.boxShadow = daylight ? 'none' : '0 0 8px rgba(212, 175, 122, 0.3)';
+    mote.style.setProperty('--mote-dur', `${16 + Math.random() * 12}s`);
     mote.style.setProperty('--mote-dx', `${(Math.random() - 0.5) * 60}px`);
-    mote.style.setProperty('--mote-op', daylight ? '0.25' : '0.46');
+    mote.style.setProperty('--mote-op', daylight ? '0.22' : '0.4');
     mote.style.animationDelay = `${-Math.random() * 18}s`;
     layer.appendChild(mote);
   }
@@ -105,7 +106,7 @@ function showPulseTakeover(pulse) {
   const overlay = document.getElementById('pulse-overlay');
   if (!overlay) return;
   const preset = PULSE_PRESETS[pulse.type] || PULSE_PRESETS.heartbeat;
-  document.getElementById('pulse-overlay-from').textContent = pulse.from === 'bittu' ? 'Bittu' : 'Viviiiiii';
+  document.getElementById('pulse-overlay-from').textContent = pulse.from === 'bittu' ? 'Bittu' : 'Vivi';
   document.getElementById('pulse-overlay-emoji').textContent = preset.emoji;
   document.getElementById('pulse-overlay-title').textContent = preset.title;
   const whisperEl = document.getElementById('pulse-overlay-whisper');
@@ -116,7 +117,7 @@ function showPulseTakeover(pulse) {
     whisperEl.classList.add('hidden');
   }
   const hint = document.getElementById('pulse-hold-hint');
-  if (hint) hint.textContent = 'Press and hold';
+  if (hint) hint.textContent = 'Hold';
   overlay.classList.remove('hidden');
   triggerHeartbeatFeedback();
   spawnRomanticBurst(document.getElementById('pulse-feel-btn'), [preset.emoji, '♥'], 8);
@@ -137,7 +138,7 @@ export function processIncomingPulse(pulse, role) {
 }
 
 export function updatePartnerPresenceUI(info, role, onChatTyping = null) {
-  const partnerName = role === 'viviiii' ? 'Bittu' : 'Viviiiiii';
+  const partnerName = role === 'viviiii' ? 'Bittu' : 'Vivi';
   const dot = document.getElementById('partner-dot');
   const txt = document.getElementById('partner-activity-text');
   const ts = Number(info?.updatedAt || info?.ts || 0);
@@ -154,7 +155,7 @@ export function updatePartnerPresenceUI(info, role, onChatTyping = null) {
     } else {
       const mins = Math.max(1, Math.floor((Date.now() - ts) / 60000));
       dot.className = 'w-2 h-2 rounded-full bg-gray-400/70 shrink-0';
-      txt.textContent = `${partnerName} • Last seen ${mins}m ago`;
+      txt.textContent = `${partnerName} • ${mins}m ago`;
     }
   }
 
@@ -167,18 +168,18 @@ export function updatePartnerPresenceUI(info, role, onChatTyping = null) {
     } else {
       chatDot.className = 'absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-gray-400 border-2 border-[#16070C]';
       const mins = ts ? Math.max(1, Math.floor((Date.now() - ts) / 60000)) : null;
-      chatStatus.textContent = mins ? `Last seen ${mins}m ago` : 'Offline';
+      chatStatus.textContent = mins ? `${mins}m ago` : 'Offline';
     }
   }
 
   if (onChatTyping) onChatTyping(isFresh && statusKey === 'chat_typing');
 }
 
-export function updateChatBadge(messages, role, activePage) {
+export function updateChatBadge(messages, role, activeTab) {
   const unread = (messages || []).filter(m => m.from !== role && !m.seen).length;
   const badge = document.getElementById('nav-chat-badge');
   if (badge) {
-    if (unread > 0 && activePage !== 'chat') {
+    if (unread > 0 && activeTab !== 'chat') {
       badge.textContent = unread > 9 ? '9+' : String(unread);
       badge.classList.remove('hidden');
     } else {
@@ -186,22 +187,25 @@ export function updateChatBadge(messages, role, activePage) {
     }
   }
   const latest = messages?.[messages.length - 1];
-  if (latest && latest.from !== role && !latest.seen && latest.id !== lastNotifiedChatId && activePage !== 'chat') {
+  if (latest && latest.from !== role && !latest.seen && latest.id !== lastNotifiedChatId && activeTab !== 'chat') {
     lastNotifiedChatId = latest.id;
     soundFX.playKissSmooch();
-    showToast(`${latest.from === 'bittu' ? 'Bittu' : 'Viviiiiii'} sent a message`);
+    showToast(`New message from ${latest.from === 'bittu' ? 'Bittu' : 'Vivi'}`);
   }
 }
 
-/* -------------------------------------------------------
-   MR. LOAF — RE-THEMED CANDLELIT CAT MASCOT
-   ------------------------------------------------------- */
+/* Mr. Loaf */
 const catState = { x: 40, dir: 1, mode: 'walk', targetX: 220, bubbleTimer: null, hasMail: false, rafId: null };
 
 export function setCatMailState(hasUnread) {
   catState.hasMail = Boolean(hasUnread);
   const env = document.getElementById('cat-mail-envelope');
   if (env) env.classList.toggle('hidden', !catState.hasMail);
+}
+
+export function setCatVisible(visible) {
+  const layer = document.getElementById('cat-layer');
+  if (layer) layer.classList.toggle('hidden', !visible);
 }
 
 function initCatMascot() {
@@ -294,7 +298,7 @@ function initCatMascot() {
     const next = behaviors[Math.floor(Math.random() * behaviors.length)];
     setBehavior(next);
     if (catState.hasMail && Math.random() < 0.35) {
-      showBubble('letter waiting 💌');
+      showBubble('new letter 💌');
     }
   }, 6800);
 
@@ -304,46 +308,59 @@ function initCatMascot() {
     catActor.classList.add('cat-purring');
     catPurrTag.classList.remove('hidden');
     spawnFloatingEmoji('♥', catActor);
-    showBubble(catState.hasMail ? 'open your letter 💌' : 'purr...', 1800);
+    showBubble(catState.hasMail ? 'new letter 💌' : 'purr', 1800);
   });
 }
 
-/* -------------------------------------------------------
-   SHARED CHROME INJECTOR
-   ------------------------------------------------------- */
-export function mountSharedShell({ role, activePage, showCat = true }) {
+export function setShellActiveTab(tabId) {
+  document.querySelectorAll('.shell-nav-btn').forEach(btn => {
+    const active = btn.dataset.tab === tabId;
+    btn.classList.toggle('bg-burgundy', active);
+    btn.classList.toggle('text-cream', active);
+    btn.classList.toggle('shadow-sm', active);
+    btn.classList.toggle('ui-muted', !active);
+    btn.classList.toggle('hover:text-blush', !active);
+  });
+  setCatVisible(tabId !== 'chat');
+  const isBittu = currentRole === 'bittu';
+  if (tabId === 'chat') setCurrentActivity('chat');
+  else if (tabId === 'write') setCurrentActivity('desk');
+  else if (tabId === 'sent') setCurrentActivity('sent');
+  else setCurrentActivity(isBittu ? 'sent' : 'inbox');
+}
+
+export function mountSharedShell({ role, initialTab, onTabChange }) {
+  currentRole = role;
   const isBittu = role === 'bittu';
-  const partnerName = isBittu ? 'Viviiiiii' : 'Bittu';
+  const partnerName = isBittu ? 'Vivi' : 'Bittu';
 
   const navItems = isBittu
     ? [
-        { id: 'write', label: 'Write', href: 'write.html', icon: 'edit' },
-        { id: 'letters', label: 'Sent', href: 'letters.html', icon: 'mail' },
-        { id: 'chat', label: 'Chat', href: 'chat.html', icon: 'chat_bubble', hasBadge: true },
+        { id: 'chat', label: 'Chat', icon: 'chat_bubble', hasBadge: true },
+        { id: 'sent', label: 'Sent', icon: 'mail' },
+        { id: 'write', label: 'Write', icon: 'edit' },
       ]
     : [
-        { id: 'letters', label: 'Letters', href: 'letters.html', icon: 'mail' },
-        { id: 'chat', label: 'Chat', href: 'chat.html', icon: 'chat_bubble', hasBadge: true },
+        { id: 'letters', label: 'Letters', icon: 'mail' },
+        { id: 'chat', label: 'Chat', icon: 'chat_bubble', hasBadge: true },
       ];
 
   const navHtml = navItems.map(item => {
-    const active = item.id === activePage;
+    const active = item.id === initialTab;
     return `
-      <a href="${item.href}" class="relative flex-1 sm:flex-none justify-center px-4 py-1.5 sm:py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 ${active ? 'bg-burgundy text-cream shadow-sm' : 'ui-muted hover:text-blush'}">
+      <button type="button" data-tab="${item.id}" class="shell-nav-btn relative flex-1 sm:flex-none justify-center px-4 py-1.5 sm:py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 ${active ? 'bg-burgundy text-cream shadow-sm' : 'ui-muted hover:text-blush'}">
         <span class="material-symbols-rounded text-[14px]">${item.icon}</span>
         <span>${item.label}</span>
         ${item.hasBadge ? '<span id="nav-chat-badge" class="hidden min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold inline-flex items-center justify-center">0</span>' : ''}
-      </a>
+      </button>
     `;
   }).join('');
 
-  // Inject Atmospheric Layers
   document.body.insertAdjacentHTML('afterbegin', `
     <div id="ambient-fx-layer" class="pointer-events-none fixed inset-0 z-[4] overflow-hidden"></div>
     <div id="candle-vignette" class="pointer-events-none fixed inset-0 z-[5]"></div>
   `);
 
-  // Inject Header
   const headerMount = document.getElementById('shell-header');
   if (headerMount) {
     headerMount.innerHTML = `
@@ -354,8 +371,7 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
               <span class="material-symbols-rounded icon-filled text-[16px] sm:text-[18px]">favorite</span>
             </div>
             <div class="min-w-0">
-              <h1 class="font-display italic text-lg sm:text-xl font-medium ui-heading truncate leading-tight">${isBittu ? 'Bittu' : 'Viviiiiii'}</h1>
-              <p class="text-[10px] sm:text-[11px] ui-muted truncate">${isBittu ? 'For Viviiiiii' : 'From Bittu'}</p>
+              <h1 class="font-display italic text-lg sm:text-xl font-medium ui-heading truncate leading-tight">${isBittu ? 'Bittu' : 'Vivi'}</h1>
             </div>
           </div>
 
@@ -364,14 +380,14 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
           </nav>
 
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="pulse-open-btn" type="button" title="Send heartbeat" class="h-8 px-3 rounded-full text-xs font-medium text-cream bg-gradient-to-r from-burgundy to-rosewood border border-gold/30 shadow-sm hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-1.5">
+            <button id="pulse-open-btn" type="button" title="Heartbeat" class="h-8 px-3 rounded-full text-xs font-medium text-cream bg-gradient-to-r from-burgundy to-rosewood border border-gold/30 shadow-sm hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-1.5">
               <span class="material-symbols-rounded icon-filled text-[14px] text-blush">favorite</span>
               <span class="hidden sm:inline">Heartbeat</span>
             </button>
-            <button id="theme-mode-btn" type="button" title="Switch ambiance" class="w-8 h-8 rounded-full ui-muted hover:text-blush ui-soft border transition-all flex items-center justify-center">
+            <button id="theme-mode-btn" type="button" title="Theme" class="w-8 h-8 rounded-full ui-muted hover:text-blush ui-soft border transition-all flex items-center justify-center">
               <span id="theme-mode-icon" class="material-symbols-rounded text-[16px]">light_mode</span>
             </button>
-            <button id="sound-toggle-btn" type="button" title="Toggle sounds" class="w-8 h-8 rounded-full ui-muted hover:text-blush ui-soft border transition-all flex items-center justify-center">
+            <button id="sound-toggle-btn" type="button" title="Sounds" class="w-8 h-8 rounded-full ui-muted hover:text-blush ui-soft border transition-all flex items-center justify-center">
               <span id="sound-toggle-icon" class="material-symbols-rounded text-[16px]">${isSoundEnabled() ? 'volume_up' : 'volume_off'}</span>
             </button>
             <button id="lock-btn" type="button" title="Lock" class="h-8 w-8 sm:w-auto sm:px-3 rounded-full text-xs font-medium ui-muted hover:text-blush ui-soft border transition-all flex items-center justify-center gap-1">
@@ -383,18 +399,16 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
 
         <div class="border-t border-gold/15 px-3.5 sm:px-8 py-1.5">
           <div class="w-full max-w-6xl mx-auto flex items-center justify-between gap-2 text-[11px]">
-            <div class="inline-flex items-center gap-2 ui-heading font-medium max-w-[82%] truncate">
+            <div class="inline-flex items-center gap-2 ui-heading font-medium max-w-full truncate">
               <span id="partner-dot" class="w-2 h-2 rounded-full bg-gray-400/70 shrink-0"></span>
-              <span id="partner-activity-text" class="truncate opacity-90">${partnerName} • Checking...</span>
+              <span id="partner-activity-text" class="truncate opacity-90">${partnerName} • Offline</span>
             </div>
-            <span class="text-[10px] ui-muted tracking-wider uppercase">Private</span>
           </div>
         </div>
       </header>
     `;
   }
 
-  // Inject Overlays, Heartbeat Modal & Mr. Loaf
   document.body.insertAdjacentHTML('beforeend', `
     <div id="toast" class="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-[95] opacity-0 -translate-y-2 transition-all duration-300">
       <div class="px-5 py-2.5 rounded-full bg-[#19080E] text-cream text-xs font-medium shadow-2xl border border-gold/35 flex items-center gap-2">
@@ -423,20 +437,20 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
             <span class="text-lg">💋</span><span class="text-xs font-medium">Kiss</span>
           </button>
           <button type="button" data-pulse-type="pull" class="pulse-preset-btn p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-burgundy/25 text-left transition-all flex items-center gap-2.5">
-            <span class="text-lg">🔥</span><span class="text-xs font-medium">Come Here</span>
+            <span class="text-lg">🫂</span><span class="text-xs font-medium">Hug</span>
           </button>
           <button type="button" data-pulse-type="craving" class="pulse-preset-btn p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-burgundy/25 text-left transition-all flex items-center gap-2.5">
-            <span class="text-lg">🍷</span><span class="text-xs font-medium">Need You</span>
+            <span class="text-lg">🥹</span><span class="text-xs font-medium">Miss you</span>
           </button>
           <button type="button" data-pulse-type="think" class="pulse-preset-btn p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-burgundy/25 text-left transition-all flex items-center gap-2.5">
-            <span class="text-lg">🌙</span><span class="text-xs font-medium">Late Night</span>
+            <span class="text-lg">🌙</span><span class="text-xs font-medium">Up late?</span>
           </button>
           <button type="button" data-pulse-type="awake" class="pulse-preset-btn p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-burgundy/25 text-left transition-all flex items-center gap-2.5">
-            <span class="text-lg">♥</span><span class="text-xs font-medium">Yours</span>
+            <span class="text-lg">♥</span><span class="text-xs font-medium">Love you</span>
           </button>
         </div>
 
-        <input id="pulse-whisper-input" type="text" maxlength="110" placeholder="Add a short line (optional)..." class="w-full px-4 py-2.5 rounded-2xl bg-white/10 text-white placeholder:text-white/45 border border-gold/25 text-xs focus:outline-none focus:border-gold/60" />
+        <input id="pulse-whisper-input" type="text" maxlength="110" placeholder="Note (optional)" class="w-full px-4 py-2.5 rounded-2xl bg-white/10 text-white placeholder:text-white/45 border border-gold/25 text-xs focus:outline-none focus:border-gold/60" />
 
         <button id="pulse-send-btn" type="button" class="w-full py-3 rounded-full bg-gradient-to-r from-burgundy to-rosewood text-cream text-sm font-medium border border-gold/30 shadow-lg hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50">
           <span class="material-symbols-rounded icon-filled text-[17px] text-blush">favorite</span>
@@ -459,15 +473,14 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
       </div>
       <h2 id="pulse-overlay-title" class="font-display italic text-3xl sm:text-4xl font-medium text-white mb-2">Heartbeat</h2>
       <p id="pulse-overlay-whisper" class="hidden font-letter italic text-xl sm:text-2xl text-blush max-w-md mb-4"></p>
-      <p id="pulse-hold-hint" class="text-[11px] uppercase tracking-[0.18em] text-rose-200/70 mb-7">Press and hold</p>
+      <p id="pulse-hold-hint" class="text-[11px] uppercase tracking-[0.18em] text-rose-200/70 mb-7">Hold</p>
       <div class="flex items-center gap-3">
-        <button id="pulse-tap-beat-btn" type="button" class="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-medium transition-all">Feel again</button>
+        <button id="pulse-tap-beat-btn" type="button" class="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-medium transition-all">Tap</button>
         <button id="pulse-reply-btn" type="button" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-burgundy to-rosewood border border-gold/30 text-xs font-medium shadow-lg hover:brightness-110 active:scale-95 transition-all">Send back</button>
       </div>
     </div>
 
-    ${showCat ? `
-    <div id="cat-layer" class="pointer-events-none fixed inset-x-0 bottom-0 h-28 z-40 overflow-hidden">
+    <div id="cat-layer" class="pointer-events-none fixed inset-x-0 bottom-0 h-28 z-40 overflow-hidden ${initialTab === 'chat' ? 'hidden' : ''}">
       <div id="cat-toy" class="hidden absolute bottom-2 left-0 w-4 h-4 rounded-full bg-gradient-to-br from-burgundy to-rosewood shadow-sm border border-gold/40"></div>
       <div id="cat-spark" class="hidden absolute bottom-16 left-0 text-xs text-gold cat-spark-anim select-none">✦</div>
       <div id="cat-actor" class="pointer-events-auto absolute bottom-1 left-0 flex flex-col items-center cursor-pointer select-none">
@@ -486,7 +499,6 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
                 <ellipse cx="36" cy="36" rx="21" ry="13" fill="#D9AE88" />
                 <ellipse cx="36" cy="40" rx="14" ry="7" fill="#F5E6D8" opacity="0.82" />
                 <path d="M27 25 Q29 29 27 32 M33 24 Q35 28 33 32 M39 25 Q41 29 39 32" stroke="#B5855E" stroke-width="2" stroke-linecap="round" fill="none" />
-                <!-- Crimson Velvet Collar & Gold Charm -->
                 <path d="M47 28 Q52 34 56 36" stroke="#8F162B" stroke-width="2.6" stroke-linecap="round" fill="none" />
                 <circle cx="54" cy="37" r="1.8" fill="#D4AF7A" />
               </g>
@@ -535,19 +547,24 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
         <span class="-mt-1.5 px-2 py-0.5 rounded-full bg-[#16070C]/90 border border-gold/30 text-[9px] font-medium tracking-wide text-cream/90 shadow-sm">Mr. Loaf</span>
       </div>
     </div>
-    ` : ''}
   `);
 
-  // Apply persisted theme
+  document.querySelectorAll('.shell-nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tabId = btn.dataset.tab;
+      soundFX.playSoftClick();
+      if (onTabChange) onTabChange(tabId);
+    });
+  });
+
   applyDaylightMode(getDaylightPref());
 
-  // Wire Theme, Sound, Lock
   document.getElementById('theme-mode-btn')?.addEventListener('click', () => {
     const next = !getDaylightPref();
     try { localStorage.setItem(PREF_DAYLIGHT_KEY, String(next)); } catch (_) {}
     applyDaylightMode(next);
     soundFX.playSoftClick();
-    showToast(next ? 'Daylight' : 'Candlelight');
+    showToast(next ? 'Light' : 'Dark');
   });
 
   document.getElementById('sound-toggle-btn')?.addEventListener('click', () => {
@@ -558,7 +575,6 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
 
   document.getElementById('lock-btn')?.addEventListener('click', logout);
 
-  // Wire Heartbeat Modal & Takeover
   let selectedPulseType = 'heartbeat';
   const pulseModal = document.getElementById('pulse-modal');
   const pulseOverlay = document.getElementById('pulse-overlay');
@@ -635,7 +651,7 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
     if (e.cancelable) e.preventDefault();
     clearInterval(pulseHoldTimer);
     pulseHoldBeats = 0;
-    if (pulseHoldHint) pulseHoldHint.textContent = 'Closer...';
+    if (pulseHoldHint) pulseHoldHint.textContent = 'Keep holding...';
     triggerHeartbeatFeedback();
     spawnCloserRippleRing();
     pulseHoldTimer = setInterval(() => {
@@ -648,7 +664,7 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
         soundFX.playKissSmooch();
         triggerScreenFlash('rgba(143, 22, 43, 0.42)');
         if (navigator.vibrate) navigator.vibrate([120, 45, 180]);
-        if (pulseHoldHint) pulseHoldHint.textContent = 'Right here with you';
+        if (pulseHoldHint) pulseHoldHint.textContent = 'Got it';
         spawnRomanticBurst(pulseFeelBtn, ['💋', '♥'], 12);
       }
     }, 560);
@@ -656,7 +672,7 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
 
   function endHold() {
     clearInterval(pulseHoldTimer);
-    if (pulseHoldHint && pulseHoldBeats < 3) pulseHoldHint.textContent = 'Press and hold';
+    if (pulseHoldHint && pulseHoldBeats < 3) pulseHoldHint.textContent = 'Hold';
   }
 
   pulseFeelBtn?.addEventListener('mousedown', startHold);
@@ -665,9 +681,7 @@ export function mountSharedShell({ role, activePage, showCat = true }) {
     pulseFeelBtn?.addEventListener(evt, endHold);
   });
 
-  if (showCat) initCatMascot();
-
-  // Start presence heartbeat loop
-  setCurrentActivity(activePage === 'chat' ? 'chat' : activePage === 'write' ? 'desk' : (isBittu ? 'sent' : 'inbox'));
+  initCatMascot();
+  setShellActiveTab(initialTab);
   setInterval(() => sendPresence(currentActivity), 12000);
 }

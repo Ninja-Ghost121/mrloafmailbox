@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Private</title>
+  <title>Lock</title>
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238F162B'/%3E%3Crect x='11' y='18' width='42' height='28' rx='5' fill='%23FAF4EE'/%3E%3Cpath d='M13 20 L32 35 L51 20' fill='none' stroke='%23D4AF7A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='34' r='6.5' fill='%238F162B'/%3E%3C/svg%3E" />
 
@@ -26,7 +26,6 @@
   <main class="relative z-10 min-h-[100dvh] flex items-center justify-center p-4">
     <div id="passcode-card" class="relative w-full max-w-[348px] rounded-[2rem] ui-card backdrop-blur-2xl border shadow-[0_30px_80px_rgba(0,0,0,0.7)] p-7 sm:p-9 text-center space-y-6">
       <div class="space-y-3">
-        <!-- Sculpted Crimson Heart Wax Seal -->
         <div class="w-16 h-16 mx-auto flex items-center justify-center">
           <svg viewBox="0 0 100 94" class="w-16 h-16 heart-seal-breathe overflow-visible">
             <defs>
@@ -42,10 +41,7 @@
           </svg>
         </div>
 
-        <div class="space-y-1">
-          <h1 class="font-display italic text-3xl font-medium tracking-tight ui-heading">After Midnight</h1>
-          <p class="text-[11px] uppercase tracking-[0.22em] ui-muted">Enter your passcode</p>
-        </div>
+        <h1 class="font-display italic text-3xl font-medium tracking-tight ui-heading">Passcode</h1>
       </div>
 
       <div id="pin-dots" class="flex items-center justify-center gap-4 py-1">
@@ -54,7 +50,7 @@
         <span class="pin-dot w-3 h-3 rounded-full border border-gold/45 transition-all duration-200"></span>
         <span class="pin-dot w-3 h-3 rounded-full border border-gold/45 transition-all duration-200"></span>
       </div>
-      <p id="pin-error" class="min-h-4 text-xs font-medium text-blush opacity-0 transition-opacity">Wrong passcode</p>
+      <p id="pin-error" class="min-h-4 text-xs font-medium text-blush opacity-0 transition-opacity">Wrong PIN</p>
 
       <div class="grid grid-cols-3 gap-2.5 max-w-[244px] mx-auto">
         <button type="button" data-key="1" class="key-btn py-3.5 rounded-2xl ui-soft hover:bg-burgundy/30 active:scale-95 border text-lg font-medium ui-heading transition-all">1</button>
@@ -75,17 +71,6 @@
     </div>
   </main>
 
-  <script>
-    if (window.location.protocol === 'file:') {
-      document.addEventListener('DOMContentLoaded', function () {
-        var err = document.getElementById('pin-error');
-        if (err) {
-          err.textContent = 'Run "Start Local App.bat" or open http://localhost:3000';
-          err.classList.remove('opacity-0');
-        }
-      });
-    }
-  </script>
   <script type="module" src="js/gate.js"></script>
 </body>
 </html>

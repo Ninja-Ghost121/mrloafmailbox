@@ -48,12 +48,12 @@ async function handlePinDigit(digit) {
         if (res.role !== 'decoy') soundFX.playUnlockHarp();
         setTimeout(() => {
           window.location.href = res.redirect;
-        }, 160);
+        }, 140);
         return;
       }
-      showError(res.error || 'Wrong passcode');
+      showError(res.error || 'Wrong PIN');
     } catch (_) {
-      showError('Connection error');
+      showError('Error');
     } finally {
       isChecking = false;
     }

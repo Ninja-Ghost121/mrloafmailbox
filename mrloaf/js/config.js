@@ -1,9 +1,13 @@
+export const SUPABASE_URL = 'https://hplfrlmcfsulqzmqznva.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_Mmlo2T8NgK4Jkw4quzk4CA_7n6YDSK7';
+
 export const PREF_DAYLIGHT_KEY = 'mr_loaf_daylight_v1';
 export const PREF_SOUND_KEY = 'mr_loaf_sound_v1';
 export const PREF_CHAT_THEME_KEY = 'mr_loaf_chat_theme_v1';
+export const SESSION_STORAGE_KEY = 'mr_loaf_session_v1';
 
 export const CHAT_THEMES = ['chat-wall-velvet', 'chat-wall-bordeaux', 'chat-wall-midnight'];
-export const CHAT_THEME_NAMES = ['Velvet', 'Bordeaux', 'Midnight'];
+export const CHAT_THEME_NAMES = ['Dark', 'Wine', 'Night'];
 export const CHAT_REACTIONS = ['💋', '🔥', '❤️‍🔥', '🫦', '🥹', '🥰'];
 
 export const PAPER_THEMES = {
@@ -29,10 +33,10 @@ export const TEXTURE_CLASSES = {
   starlight:  { label: 'Dusk', cls: 'tex-starlight' },
   silky:      { label: 'Satin', cls: 'tex-silky' },
   hearts:     { label: 'Soft', cls: 'tex-hearts' },
-  lace:       { label: 'Filigree', cls: 'tex-lace' },
-  goldfleck:  { label: 'Gilded', cls: 'tex-goldfleck' },
+  lace:       { label: 'Border', cls: 'tex-lace' },
+  goldfleck:  { label: 'Gold', cls: 'tex-goldfleck' },
   watercolor: { label: 'Wash', cls: 'tex-watercolor' },
-  velvet:     { label: 'Embossed', cls: 'tex-velvet' },
+  velvet:     { label: 'Weave', cls: 'tex-velvet' },
   rain:       { label: 'Rain', cls: 'tex-rain' },
 };
 
@@ -57,9 +61,9 @@ export const LETTER_FONTS = {
 
 export const LETTER_EFFECTS = {
   none:        { label: 'None', cls: '' },
-  candlelight: { label: 'Candlelight', cls: 'effect-candlelight' },
+  candlelight: { label: 'Warm Glow', cls: 'effect-candlelight' },
   shimmer:     { label: 'Shimmer', cls: '' },
-  kiss:        { label: 'Lipstick Mark', cls: '' },
+  kiss:        { label: 'Kiss Stamp', cls: '' },
 };
 
 export const SEAL_COLORS = {
@@ -85,25 +89,25 @@ export const SEAL_HEX = {
 export const PULSE_PRESETS = {
   heartbeat: { emoji: '💓', title: 'Heartbeat' },
   kiss:      { emoji: '💋', title: 'Kiss' },
-  pull:      { emoji: '🔥', title: 'Come Here' },
-  craving:   { emoji: '🍷', title: 'Need You' },
-  think:     { emoji: '🌙', title: 'Late Night' },
-  awake:     { emoji: '♥', title: 'Yours' },
+  pull:      { emoji: '🫂', title: 'Hug' },
+  craving:   { emoji: '🥹', title: 'Miss you' },
+  think:     { emoji: '🌙', title: 'Up late?' },
+  awake:     { emoji: '♥', title: 'Love you' },
 };
 
 export const ACTIVITY_LABELS = {
   online:        'Online',
-  inbox:         'Reading letters',
-  reading_inbox: 'Reading letters',
-  opening:       'Breaking a seal...',
-  reading:       'Reading your letter',
-  typing_ps:     'Writing a P.S....',
-  replying:      'Writing a P.S....',
-  desk:          'Writing for you',
-  writing:       'Writing a letter...',
-  typing:        'Writing a letter...',
-  sent:          'Looking at sent letters',
-  checking_sent: 'Looking at sent letters',
+  inbox:         'In letters',
+  reading_inbox: 'In letters',
+  opening:       'Opening a letter',
+  reading:       'Reading a letter',
+  typing_ps:     'Writing a P.S.',
+  replying:      'Writing a P.S.',
+  desk:          'Composing',
+  writing:       'Writing...',
+  typing:        'Writing...',
+  sent:          'In sent',
+  checking_sent: 'In sent',
   chat:          'In chat',
   chat_typing:   'Typing...',
 };

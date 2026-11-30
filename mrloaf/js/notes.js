@@ -1,11 +1,13 @@
+import { logout } from './auth.js';
+
 const DECOY_STORAGE_KEY = 'daily_notes_student_v1';
 const DEFAULT_NOTES = [
-  { id: 'n1', text: 'Print & xerox Unit 3 notes before 2nd hour', tag: 'Classes', done: false },
+  { id: 'n1', text: 'Print Unit 3 notes before 2nd hour', tag: 'Classes', done: false },
   { id: 'n2', text: 'Finish remaining 4 slides for group PPT', tag: 'Assignments', done: false },
   { id: 'n3', text: 'Check internals syllabus from class group', tag: 'Classes', done: true },
-  { id: 'n4', text: 'Return library book before Friday fine starts', tag: 'To-Do', done: false },
-  { id: 'n5', text: 'Clear phone storage + backup gallery screenshots', tag: 'Random', done: false },
-  { id: 'n6', text: 'Buy black gel pens and yellow sticky notes', tag: 'To-Do', done: true },
+  { id: 'n4', text: 'Return library book before Friday', tag: 'To-Do', done: false },
+  { id: 'n5', text: 'Clear phone storage + backup screenshots', tag: 'Random', done: false },
+  { id: 'n6', text: 'Buy black gel pens and sticky notes', tag: 'To-Do', done: true },
 ];
 
 function escapeHtml(str = '') {
@@ -71,9 +73,6 @@ formEl.addEventListener('submit', (e) => {
   renderNotes();
 });
 
-lockBtn.addEventListener('click', async () => {
-  try { await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
-  window.location.href = 'index.html';
-});
+lockBtn.addEventListener('click', () => logout());
 
 renderNotes();
