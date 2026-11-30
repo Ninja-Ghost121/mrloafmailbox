@@ -1,13 +1,13 @@
 import { soundFX } from './audio.js';
 import { loginWithPasscode } from './auth.js';
-import { refreshAmbientFX } from './shell.js';
+import { initBokeh } from './shell.js';
 
 const pinDots = document.querySelectorAll('.pin-dot');
 const pinError = document.getElementById('pin-error');
 const passcodeCard = document.getElementById('passcode-card');
-const keyBtns = document.querySelectorAll('.key-btn');
-const keyClear = document.getElementById('key-clear');
-const keyBack = document.getElementById('key-back');
+const keyBtns = document.querySelectorAll('.pin-key');
+const keyClear = document.getElementById('pin-clear');
+const keyBack = document.getElementById('pin-back');
 
 let pinBuffer = '';
 let isChecking = false;
@@ -16,14 +16,15 @@ function updatePinDots() {
   pinDots.forEach((dot, idx) => {
     const filled = idx < pinBuffer.length;
     dot.classList.toggle('bg-burgundy', filled);
-    dot.classList.toggle('border-gold', filled);
+    dot.classList.toggle('border-burgundy', filled);
     dot.classList.toggle('scale-110', filled);
+    dot.classList.toggle('bg-transparent', !filled);
+    dot.classList.toggle('border-gold/60', !filled);
   });
 }
 
 function showError(msg) {
   pinError.textContent = msg;
-  pinError.classList.remove('opacity-0');
   passcodeCard.classList.remove('animate-shake');
   void passcodeCard.offsetWidth;
   passcodeCard.classList.add('animate-shake');
@@ -35,9 +36,9 @@ function showError(msg) {
 
 async function handlePinDigit(digit) {
   if (isChecking || pinBuffer.length >= 4) return;
+  pinError.textContent = '';
   pinBuffer += digit;
   soundFX.playKeyNote(pinBuffer.length - 1);
-  pinError.classList.add('opacity-0');
   updatePinDots();
 
   if (pinBuffer.length === 4) {
@@ -48,10 +49,10 @@ async function handlePinDigit(digit) {
         if (res.role !== 'decoy') soundFX.playUnlockHarp();
         setTimeout(() => {
           window.location.href = res.redirect;
-        }, 140);
+        }, 130);
         return;
       }
-      showError(res.error || 'Wrong PIN');
+      showError(res.error || 'Incorrect code');
     } catch (_) {
       showError('Error');
     } finally {
@@ -60,15 +61,17 @@ async function handlePinDigit(digit) {
   }
 }
 
-keyBtns.forEach(btn => btn.addEventListener('click', () => handlePinDigit(btn.dataset.key)));
+keyBtns.forEach(btn => btn.addEventListener('click', () => handlePinDigit(btn.dataset.digit)));
 keyClear?.addEventListener('click', () => {
   if (isChecking) return;
   pinBuffer = '';
+  pinError.textContent = '';
   updatePinDots();
 });
 keyBack?.addEventListener('click', () => {
   if (isChecking) return;
   pinBuffer = pinBuffer.slice(0, -1);
+  pinError.textContent = '';
   updatePinDots();
 });
 
@@ -77,7 +80,10 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'Backspace' && !isChecking) {
     pinBuffer = pinBuffer.slice(0, -1);
     updatePinDots();
+  } else if (e.key === 'Escape' && !isChecking) {
+    pinBuffer = '';
+    updatePinDots();
   }
 });
 
-refreshAmbientFX(false);
+initBokeh();

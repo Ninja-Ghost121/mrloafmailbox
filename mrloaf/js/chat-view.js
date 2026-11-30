@@ -1,8 +1,7 @@
 import {
   CHAT_REACTIONS,
-  CHAT_THEMES,
-  CHAT_THEME_NAMES,
-  PREF_CHAT_THEME_KEY,
+  CHAT_WALLS,
+  PREF_CHAT_WALL_KEY,
   compressPhotoFile,
   escapeHtml,
 } from './config.js';
@@ -18,10 +17,10 @@ import {
 } from './shell.js';
 
 export function initChatView({ userRole, isVisible }) {
-  let savedThemeIdx = 0;
+  let savedWallIdx = 0;
   try {
-    const idx = Number(localStorage.getItem(PREF_CHAT_THEME_KEY));
-    if (idx >= 0 && idx < CHAT_THEMES.length) savedThemeIdx = idx;
+    const idx = Number(localStorage.getItem(PREF_CHAT_WALL_KEY));
+    if (idx >= 0 && idx < CHAT_WALLS.length) savedWallIdx = idx;
   } catch (_) {}
 
   const state = {
@@ -30,22 +29,26 @@ export function initChatView({ userRole, isVisible }) {
     replyTo: null,
     blurMode: false,
     draftPhoto: null,
-    themeIdx: savedThemeIdx,
+    wallIdx: savedWallIdx,
     isSending: false,
     lastNotifiedId: null,
+    revealedIds: new Set(),
+    openActionId: null,
+    lastRenderSig: '',
   };
   let typingTimer = null;
 
   const els = {
-    chatShell: document.getElementById('chat-shell'),
-    chatPartnerInitial: document.getElementById('chat-partner-initial'),
+    tabChat: document.getElementById('tab-chat'),
+    chatTopbar: document.getElementById('chat-topbar'),
     chatPartnerName: document.getElementById('chat-partner-name'),
+    chatWallBtn: document.getElementById('chat-wall-btn'),
+    chatWallLabel: document.getElementById('chat-wall-label'),
     chatKissShowerBtn: document.getElementById('chat-kiss-shower-btn'),
-    chatThemeBtn: document.getElementById('chat-theme-btn'),
-    chatMessagesScroll: document.getElementById('chat-messages-scroll'),
-    chatEmptyBanner: document.getElementById('chat-empty-banner'),
-    chatMessagesList: document.getElementById('chat-messages-list'),
-    chatTypingBubble: document.getElementById('chat-typing-bubble'),
+    chatMessages: document.getElementById('chat-messages'),
+    chatTypingBar: document.getElementById('chat-typing-bar'),
+    chatTypingLabel: document.getElementById('chat-typing-label'),
+    chatComposerDock: document.getElementById('chat-composer-dock'),
     chatReplyBar: document.getElementById('chat-reply-bar'),
     chatReplyAuthor: document.getElementById('chat-reply-author'),
     chatReplySnippet: document.getElementById('chat-reply-snippet'),
@@ -61,17 +64,32 @@ export function initChatView({ userRole, isVisible }) {
   };
 
   els.chatPartnerName.textContent = userRole === 'viviiii' ? 'Bittu' : 'Vivi';
-  els.chatPartnerInitial.textContent = userRole === 'viviiii' ? 'B' : 'V';
 
-  CHAT_THEMES.forEach(cls => els.chatShell.classList.remove(cls));
-  els.chatShell.classList.add(CHAT_THEMES[state.themeIdx]);
+  function applyChatWallpaper() {
+    const wall = CHAT_WALLS[state.wallIdx] || CHAT_WALLS[0];
+    els.tabChat.classList.remove('chat-wall-blush', 'chat-wall-velvet', 'chat-wall-midnight');
+    els.tabChat.classList.add(wall.cls);
+    els.chatWallLabel.textContent = wall.label;
+
+    if (wall.dark) {
+      els.chatTopbar.className = 'shrink-0 px-3 sm:px-5 py-2 border-b border-rose-300/20 bg-[#1B0912]/88 text-rose-50 backdrop-blur-md flex items-center justify-between gap-2';
+      els.chatComposerDock.className = 'shrink-0 border-t border-rose-300/20 bg-[#1B0912]/92 text-rose-50 backdrop-blur-md px-2.5 sm:px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-1.5';
+      els.chatTypingBar.classList.add('text-rose-200');
+      els.chatTypingBar.classList.remove('text-rosewood');
+    } else {
+      els.chatTopbar.className = 'shrink-0 px-3 sm:px-5 py-2 border-b border-gold/20 bg-white/80 text-rosewood backdrop-blur-md flex items-center justify-between gap-2';
+      els.chatComposerDock.className = 'shrink-0 border-t border-gold/20 bg-white/92 text-ink backdrop-blur-md px-2.5 sm:px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-1.5';
+      els.chatTypingBar.classList.add('text-rosewood');
+      els.chatTypingBar.classList.remove('text-rose-200');
+    }
+  }
 
   function formatChatTime(ts) {
-    return new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return new Date(Number(ts) || Date.now()).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   }
 
   function formatChatDayLabel(ts) {
-    const d = new Date(ts);
+    const d = new Date(Number(ts) || Date.now());
     const today = new Date();
     const yest = new Date();
     yest.setDate(today.getDate() - 1);
@@ -80,229 +98,197 @@ export function initChatView({ userRole, isVisible }) {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
-  function scrollChatToBottom(smooth = false) {
-    requestAnimationFrame(() => {
-      els.chatMessagesScroll.scrollTo({
-        top: els.chatMessagesScroll.scrollHeight,
-        behavior: smooth ? 'smooth' : 'auto',
-      });
-    });
-  }
+  function renderMessages(forceScrollBottom = false) {
+    const container = els.chatMessages;
+    if (!container) return;
 
-  function isChatNearBottom() {
-    const sc = els.chatMessagesScroll;
-    return sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140;
-  }
+    const sig = `${state.wallIdx}|${state.openActionId}|${[...state.revealedIds].join('.')}|` +
+      state.messages.map(m => `${m.id}:${m.seen}:${JSON.stringify(m.reactions || {})}`).join(',');
+    if (!forceScrollBottom && sig === state.lastRenderSig) return;
 
-  function renderReactionsHtml(msg) {
-    const entries = Object.entries(msg.reactions || {}).filter(([, ct]) => ct > 0);
-    if (!entries.length) return '';
-    return entries.map(([em, ct]) =>
-      `<span class="px-1.5 py-0.5 rounded-full bg-[#241018] border border-gold/30 shadow-sm text-[11px] text-cream leading-none">${em}${ct > 1 ? `<span class="ml-0.5 text-[9px] font-semibold">${ct}</span>` : ''}</span>`
-    ).join('');
-  }
+    const nearBottom = forceScrollBottom || (container.scrollHeight - container.scrollTop - container.clientHeight < 95);
+    state.lastRenderSig = sig;
+    container.innerHTML = '';
 
-  function createMessageElement(msg, animate = false) {
-    const isMine = msg.from === userRole;
-    const row = document.createElement('div');
-    row.dataset.msgId = msg.id;
-    row.className = `${animate ? 'chat-msg-enter ' : ''}flex flex-col ${isMine ? 'items-end' : 'items-start'}`;
+    const wall = CHAT_WALLS[state.wallIdx] || CHAT_WALLS[0];
 
-    const bubbleColors = isMine
-      ? 'chat-bubble-mine bg-gradient-to-br from-burgundy to-rosewood text-cream border border-gold/25 shadow-md'
-      : 'chat-bubble-theirs bg-[#240F17] text-cream border border-gold/25 shadow-sm';
-
-    const quoteHtml = msg.replyTo
-      ? `<div class="mb-1.5 px-2.5 py-1 rounded-xl ${isMine ? 'bg-black/25 border-l-2 border-blush/75' : 'bg-white/10 border-l-2 border-gold/70'} text-[11px] leading-snug">
-           <p class="font-semibold opacity-90">${escapeHtml(msg.replyTo.author)}</p>
-           <p class="truncate opacity-75">${escapeHtml(msg.replyTo.text)}</p>
-         </div>`
-      : '';
-
-    const photoHtml = msg.photo
-      ? `<div class="mb-1.5 overflow-hidden rounded-xl ${msg.isBlur ? 'chat-whisper-blur cursor-pointer' : ''}">
-           <img src="${msg.photo}" alt="Photo" class="max-w-[230px] sm:max-w-[260px] max-h-64 object-cover rounded-xl" />
-         </div>`
-      : '';
-
-    const textHtml = msg.text
-      ? `<p class="text-[14px] sm:text-[15px] leading-snug whitespace-pre-wrap break-words ${msg.isBlur ? 'chat-whisper-blur cursor-pointer' : ''}">${escapeHtml(msg.text)}</p>`
-      : '';
-
-    const blurHintHtml = msg.isBlur
-      ? `<p class="chat-blur-hint text-[9px] uppercase tracking-wider font-semibold mt-1 text-blush/85">Tap to show</p>`
-      : '';
-
-    const seenHtml = isMine
-      ? `<span class="chat-seen-mark text-[10px] leading-none ${msg.seen ? 'text-blush font-semibold' : 'opacity-55'}" title="${msg.seen ? 'Seen' : 'Sent'}">${msg.seen ? '♥♥' : '♥'}</span>`
-      : '';
-
-    const reactionsInner = renderReactionsHtml(msg);
-
-    row.innerHTML = `
-      <div class="group relative max-w-[84%] sm:max-w-[70%]">
-        <div class="chat-bubble-body relative px-3.5 py-2 ${bubbleColors}">
-          ${quoteHtml}
-          ${photoHtml}
-          ${textHtml}
-          ${blurHintHtml}
-          <div class="mt-1 flex items-center justify-end gap-1.5 text-[10px] text-blush/70">
-            <span>${formatChatTime(msg.ts)}</span>
-            ${seenHtml}
-          </div>
+    if (!state.messages.length) {
+      container.innerHTML = `
+        <div class="h-full flex flex-col items-center justify-center text-center px-6 py-12 ${wall.dark ? 'text-rose-100/75' : 'text-rosewood/75'}">
+          <div class="text-4xl mb-2 animate-heartbeat">💋</div>
+          <p class="font-display text-lg font-semibold mb-1">Chat</p>
+          <p class="text-xs opacity-75">No messages yet</p>
         </div>
-
-        <div class="chat-reactions-bar ${reactionsInner ? '' : 'hidden'} flex items-center gap-1 -mt-2 px-1.5 ${isMine ? 'justify-end' : 'justify-start'}">
-          ${reactionsInner}
-        </div>
-
-        <div class="chat-msg-actions hidden mt-1.5 flex items-center gap-1 ${isMine ? 'justify-end' : 'justify-start'}">
-          <div class="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-full bg-[#16070C] border border-gold/30 shadow-xl">
-            ${CHAT_REACTIONS.map(em => `<button type="button" data-react="${em}" class="w-6 h-6 rounded-full hover:bg-white/10 active:scale-110 transition-transform text-sm flex items-center justify-center">${em}</button>`).join('')}
-            <button type="button" data-action="reply" title="Reply" class="w-6 h-6 rounded-full hover:bg-white/10 text-blush flex items-center justify-center">
-              <span class="material-symbols-rounded text-[15px]">reply</span>
-            </button>
-            ${isMine ? `<button type="button" data-action="delete" title="Unsend" class="w-6 h-6 rounded-full hover:bg-burgundy/40 text-blush flex items-center justify-center"><span class="material-symbols-rounded text-[15px]">delete</span></button>` : ''}
-          </div>
-        </div>
-      </div>
-    `;
-
-    const bubbleEl = row.querySelector('.chat-bubble-body');
-    const actionsEl = row.querySelector('.chat-msg-actions');
-    let clickTimer = null;
-
-    bubbleEl.addEventListener('click', () => {
-      if (msg.isBlur) {
-        const blurredEls = bubbleEl.querySelectorAll('.chat-whisper-blur');
-        const hint = bubbleEl.querySelector('.chat-blur-hint');
-        let nowOpen = false;
-        blurredEls.forEach(el => {
-          el.classList.toggle('chat-whisper-open');
-          nowOpen = el.classList.contains('chat-whisper-open');
-        });
-        if (hint) hint.textContent = nowOpen ? 'Tap to hide' : 'Tap to show';
-        if (nowOpen) soundFX.playSparkle();
-        return;
-      }
-      clearTimeout(clickTimer);
-      clickTimer = setTimeout(() => {
-        const wasHidden = actionsEl.classList.contains('hidden');
-        els.chatMessagesList.querySelectorAll('.chat-msg-actions').forEach(el => el.classList.add('hidden'));
-        if (wasHidden) actionsEl.classList.remove('hidden');
-      }, 210);
-    });
-
-    bubbleEl.addEventListener('dblclick', () => {
-      clearTimeout(clickTimer);
-      actionsEl.classList.add('hidden');
-      toggleReaction(msg.id, '💋', bubbleEl);
-    });
-
-    row.querySelectorAll('[data-react]').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        actionsEl.classList.add('hidden');
-        toggleReaction(msg.id, btn.dataset.react, btn);
-      });
-    });
-
-    row.querySelector('[data-action="reply"]')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      actionsEl.classList.add('hidden');
-      const current = state.messages.find(m => m.id === msg.id) || msg;
-      setReplyTarget(current);
-    });
-
-    row.querySelector('[data-action="delete"]')?.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      state.deletedIds.add(msg.id);
-      state.messages = state.messages.filter(m => m.id !== msg.id);
-      renderMessages(false);
-      try {
-        await syncChat({ messages: state.messages, deleteIds: [msg.id] });
-        showToast('Unsent');
-      } catch (_) {}
-    });
-
-    return row;
-  }
-
-  function updateMessageElement(row, msg) {
-    const isMine = msg.from === userRole;
-    const seenEl = row.querySelector('.chat-seen-mark');
-    if (seenEl && isMine) {
-      const nextText = msg.seen ? '♥♥' : '♥';
-      if (seenEl.textContent !== nextText) {
-        seenEl.textContent = nextText;
-        seenEl.className = `chat-seen-mark text-[10px] leading-none ${msg.seen ? 'text-blush font-semibold' : 'opacity-55'}`;
-        seenEl.title = msg.seen ? 'Seen' : 'Sent';
-      }
-    }
-    const rxBar = row.querySelector('.chat-reactions-bar');
-    if (rxBar) {
-      const sig = JSON.stringify(msg.reactions || {});
-      if (rxBar.dataset.sig !== sig) {
-        rxBar.dataset.sig = sig;
-        const html = renderReactionsHtml(msg);
-        rxBar.innerHTML = html;
-        rxBar.classList.toggle('hidden', !html);
-      }
-    }
-  }
-
-  function renderMessages(scrollToEnd = false) {
-    const msgs = state.messages || [];
-    els.chatEmptyBanner.classList.toggle('hidden', msgs.length > 0);
-    if (!msgs.length) {
-      if (els.chatMessagesList.children.length > 0) els.chatMessagesList.innerHTML = '';
+      `;
       return;
     }
 
-    const existingNodes = new Map();
-    [...els.chatMessagesList.children].forEach(el => {
-      if (el.dataset.msgId) existingNodes.set(el.dataset.msgId, el);
-      else if (el.dataset.daySep) existingNodes.set(`sep:${el.dataset.daySep}`, el);
-    });
-
-    const isInitial = existingNodes.size === 0;
-    const desiredKeys = new Set();
-    const orderedNodes = [];
     let lastDay = '';
+    let lastTapId = null;
+    let lastTapTime = 0;
 
-    msgs.forEach(msg => {
+    state.messages.forEach(msg => {
       const dayLabel = formatChatDayLabel(msg.ts);
       if (dayLabel !== lastDay) {
         lastDay = dayLabel;
-        const sepKey = `sep:${dayLabel}`;
-        desiredKeys.add(sepKey);
-        let sep = existingNodes.get(sepKey);
-        if (!sep) {
-          sep = document.createElement('div');
-          sep.dataset.daySep = dayLabel;
-          sep.className = 'flex justify-center py-1.5';
-          sep.innerHTML = `<span class="px-3 py-0.5 rounded-full bg-black/25 backdrop-blur-sm text-[10px] font-medium uppercase tracking-wider text-cream/85">${escapeHtml(dayLabel)}</span>`;
-        }
-        orderedNodes.push(sep);
+        const sep = document.createElement('div');
+        sep.className = 'flex justify-center py-1';
+        sep.innerHTML = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider ${wall.dark ? 'bg-white/10 text-rose-100/80' : 'bg-black/[0.06] text-mutedink'}">${escapeHtml(dayLabel)}</span>`;
+        container.appendChild(sep);
       }
 
-      desiredKeys.add(msg.id);
-      let row = existingNodes.get(msg.id);
-      if (!row) row = createMessageElement(msg, !isInitial);
-      else updateMessageElement(row, msg);
-      orderedNodes.push(row);
+      const isMe = msg.from === userRole;
+      const isRevealed = state.revealedIds.has(msg.id);
+      const isBlurred = Boolean(msg.isBlur) && !isRevealed;
+      const actionsOpen = state.openActionId === msg.id;
+
+      const row = document.createElement('div');
+      row.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'} animate-msg-pop`;
+
+      const bubbleBg = isMe
+        ? 'bg-gradient-to-br from-burgundy via-[#9E1F3A] to-rosewood text-white rounded-2xl rounded-br-sm shadow-md'
+        : (wall.dark
+            ? 'bg-[#2C101E] text-rose-50 border border-rose-300/20 rounded-2xl rounded-bl-sm shadow-sm'
+            : 'bg-white text-ink border border-gold/25 rounded-2xl rounded-bl-sm shadow-sm');
+
+      const bubble = document.createElement('div');
+      bubble.className = `relative max-w-[82%] sm:max-w-[65%] px-3 py-2 cursor-pointer select-none ${bubbleBg}`;
+
+      let html = '';
+      if (msg.replyTo) {
+        html += `
+          <div class="mb-1.5 px-2 py-1 rounded-lg text-[10px] border-l-2 ${isMe ? 'bg-black/20 border-rose-200 text-rose-100' : 'bg-burgundy/10 border-burgundy opacity-85'}">
+            <p class="font-semibold">${escapeHtml(msg.replyTo.author)}</p>
+            <p class="truncate">${escapeHtml(msg.replyTo.text || '')}</p>
+          </div>
+        `;
+      }
+      if (msg.photo) {
+        html += `
+          <div class="relative mb-1.5 rounded-xl overflow-hidden">
+            <img src="${msg.photo}" alt="Photo" class="max-h-56 w-auto rounded-xl object-cover ${isBlurred ? 'blur-xl scale-105' : ''} transition-all duration-300" />
+            ${isBlurred ? '<div class="absolute inset-0 flex items-center justify-center bg-black/35 text-white text-[11px] font-semibold">🔥 Tap to show</div>' : ''}
+          </div>
+        `;
+      }
+      if (msg.text) {
+        html += `<p class="text-xs sm:text-sm leading-5 whitespace-pre-wrap break-words ${isBlurred ? 'blur-md' : ''} transition-all duration-300">${escapeHtml(msg.text)}</p>`;
+        if (isBlurred && !msg.photo) {
+          html += `<span class="block text-[9px] uppercase tracking-wider mt-0.5 opacity-85">🔥 Tap to show</span>`;
+        }
+      }
+
+      const receipt = isMe
+        ? `<span class="ml-1 font-bold ${msg.seen ? 'text-rose-200' : 'opacity-55'}">${msg.seen ? '♥♥' : '♥'}</span>`
+        : '';
+      html += `<div class="mt-1 text-[9px] opacity-70 flex items-center justify-end gap-0.5"><span>${formatChatTime(msg.ts)}</span>${receipt}</div>`;
+
+      bubble.innerHTML = html;
+
+      bubble.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const now = Date.now();
+        if (msg.isBlur && !state.revealedIds.has(msg.id)) {
+          state.revealedIds.add(msg.id);
+          soundFX.playSparkle();
+          state.lastRenderSig = '';
+          renderMessages();
+          return;
+        }
+        if (lastTapId === msg.id && now - lastTapTime < 300) {
+          lastTapId = null;
+          toggleReaction(msg.id, '💋', bubble);
+          return;
+        }
+        lastTapId = msg.id;
+        lastTapTime = now;
+        state.openActionId = state.openActionId === msg.id ? null : msg.id;
+        state.lastRenderSig = '';
+        renderMessages();
+      });
+
+      row.appendChild(bubble);
+
+      const rxEntries = Object.entries(msg.reactions || {}).filter(([, ct]) => ct > 0);
+      if (rxEntries.length) {
+        const rWrap = document.createElement('div');
+        rWrap.className = `flex items-center gap-1 -mt-1.5 z-10 ${isMe ? 'mr-2' : 'ml-2'}`;
+        rxEntries.forEach(([em, ct]) => {
+          const pill = document.createElement('span');
+          pill.className = 'px-1.5 py-0.5 rounded-full bg-cream text-rosewood border border-gold/30 shadow-sm text-[10px] font-semibold';
+          pill.textContent = ct > 1 ? `${em} ${ct}` : em;
+          rWrap.appendChild(pill);
+        });
+        row.appendChild(rWrap);
+      }
+
+      if (actionsOpen) {
+        const bar = document.createElement('div');
+        bar.className = 'mt-1.5 flex items-center gap-1 px-2 py-1 rounded-full bg-cream/95 text-rosewood border border-gold/35 shadow-lg text-xs z-20';
+        CHAT_REACTIONS.forEach(em => {
+          const rb = document.createElement('button');
+          rb.type = 'button';
+          rb.textContent = em;
+          rb.className = 'w-6 h-6 rounded-full hover:bg-blush flex items-center justify-center active:scale-90';
+          rb.addEventListener('click', (ev) => { ev.stopPropagation(); toggleReaction(msg.id, em, rb); });
+          bar.appendChild(rb);
+        });
+        const repBtn = document.createElement('button');
+        repBtn.type = 'button';
+        repBtn.className = 'px-2 py-0.5 rounded-full bg-parchment hover:bg-blush text-[10px] font-semibold';
+        repBtn.textContent = 'Reply';
+        repBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          state.openActionId = null;
+          setReplyTarget(msg);
+          state.lastRenderSig = '';
+          renderMessages();
+        });
+        bar.appendChild(repBtn);
+
+        if (msg.isBlur && isRevealed) {
+          const hideBtn = document.createElement('button');
+          hideBtn.type = 'button';
+          hideBtn.className = 'px-2 py-0.5 rounded-full bg-parchment hover:bg-blush text-[10px] font-semibold';
+          hideBtn.textContent = 'Blur';
+          hideBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            state.revealedIds.delete(msg.id);
+            state.openActionId = null;
+            state.lastRenderSig = '';
+            renderMessages();
+          });
+          bar.appendChild(hideBtn);
+        }
+
+        if (isMe) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'px-2 py-0.5 rounded-full bg-burgundy/15 text-burgundy text-[10px] font-semibold';
+          delBtn.textContent = 'Unsend';
+          delBtn.addEventListener('click', async (ev) => {
+            ev.stopPropagation();
+            state.openActionId = null;
+            state.deletedIds.add(msg.id);
+            state.messages = state.messages.filter(m => m.id !== msg.id);
+            state.lastRenderSig = '';
+            renderMessages();
+            try {
+              await syncChat({ messages: state.messages, deleteIds: [msg.id] });
+              showToast('Unsent');
+            } catch (_) {}
+          });
+          bar.appendChild(delBtn);
+        }
+        row.appendChild(bar);
+      }
+
+      container.appendChild(row);
     });
 
-    existingNodes.forEach((node, key) => {
-      if (!desiredKeys.has(key)) node.remove();
-    });
-
-    orderedNodes.forEach((node, idx) => {
-      const curr = els.chatMessagesList.children[idx];
-      if (curr !== node) els.chatMessagesList.insertBefore(node, curr || null);
-    });
-
-    if (scrollToEnd) scrollChatToBottom(true);
+    if (nearBottom) {
+      requestAnimationFrame(() => { container.scrollTop = container.scrollHeight; });
+    }
   }
 
   function setReplyTarget(msg) {
@@ -324,13 +310,15 @@ export function initChatView({ userRole, isVisible }) {
     const target = state.messages.find(m => m.id === msgId);
     if (!target) return;
     target.reactions = { ...(target.reactions || {}), [emoji]: Number(target.reactions?.[emoji] || 0) + 1 };
-    soundFX.playSparkle();
+    state.openActionId = null;
+    soundFX.playKissSmooch();
     spawnFloatingEmoji(emoji, anchorEl);
-    renderMessages(false);
-    try { await syncChat({ messages: state.messages }); } catch (_) {}
+    state.lastRenderSig = '';
+    renderMessages();
+    try { await syncChat({ messages: [target] }); } catch (_) {}
   }
 
-  async function sendMessage(overrideText = null) {
+  async function sendMessage(overrideText = null, isKissShower = false) {
     if (state.isSending) return;
     const text = (overrideText !== null ? overrideText : els.chatInput.value).trim();
     const photo = overrideText !== null ? null : state.draftPhoto;
@@ -344,7 +332,7 @@ export function initChatView({ userRole, isVisible }) {
       from: userRole,
       text,
       photo: photo || null,
-      isBlur: Boolean(state.blurMode),
+      isBlur: Boolean(state.blurMode && !isKissShower),
       replyTo: state.replyTo ? { ...state.replyTo } : null,
       reactions: {},
       seen: false,
@@ -365,15 +353,17 @@ export function initChatView({ userRole, isVisible }) {
 
     state.messages = [...state.messages, newMsg];
     state.lastNotifiedId = newMsg.id;
-    soundFX.playSoftClick();
+    soundFX.playKissSmooch();
+    state.lastRenderSig = '';
     renderMessages(true);
-    setCurrentActivity('chat');
+    setCurrentActivity('chatting');
 
     try {
       const res = await syncChat({ messages: [newMsg] });
       if (res?.chat?.messages) {
         state.messages = res.chat.messages;
-        renderMessages(false);
+        state.lastRenderSig = '';
+        renderMessages();
       }
     } catch (_) {
       showToast('Could not send');
@@ -385,8 +375,9 @@ export function initChatView({ userRole, isVisible }) {
 
   function updateBlurToggleUI() {
     els.chatBlurToggle.classList.toggle('bg-burgundy', state.blurMode);
-    els.chatBlurToggle.classList.toggle('text-cream', state.blurMode);
-    els.chatBlurToggle.classList.toggle('border-gold/50', state.blurMode);
+    els.chatBlurToggle.classList.toggle('text-white', state.blurMode);
+    els.chatBlurToggle.classList.toggle('ring-2', state.blurMode);
+    els.chatBlurToggle.classList.toggle('ring-rose-400', state.blurMode);
     els.chatInput.placeholder = state.blurMode ? 'Hidden message...' : 'Message...';
   }
 
@@ -395,9 +386,11 @@ export function initChatView({ userRole, isVisible }) {
     sendMessage();
   });
 
-  els.chatMessagesScroll.addEventListener('click', (e) => {
-    if (!e.target.closest('.chat-bubble-body') && !e.target.closest('.chat-msg-actions')) {
-      els.chatMessagesList.querySelectorAll('.chat-msg-actions').forEach(el => el.classList.add('hidden'));
+  els.chatMessages.addEventListener('click', () => {
+    if (state.openActionId) {
+      state.openActionId = null;
+      state.lastRenderSig = '';
+      renderMessages();
     }
   });
 
@@ -405,7 +398,7 @@ export function initChatView({ userRole, isVisible }) {
     setCurrentActivity('chat_typing');
     clearTimeout(typingTimer);
     typingTimer = setTimeout(() => {
-      if (isVisible()) setCurrentActivity('chat');
+      if (isVisible()) setCurrentActivity('chatting');
     }, 3500);
   });
 
@@ -413,7 +406,6 @@ export function initChatView({ userRole, isVisible }) {
     state.blurMode = !state.blurMode;
     soundFX.playSoftClick();
     updateBlurToggleUI();
-    showToast(state.blurMode ? 'Hidden on' : 'Hidden off');
   });
 
   els.chatReplyCancel.addEventListener('click', clearReplyTarget);
@@ -422,7 +414,7 @@ export function initChatView({ userRole, isVisible }) {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      state.draftPhoto = await compressPhotoFile(file);
+      state.draftPhoto = await compressPhotoFile(file, 540, 0.68);
       els.chatPhotoPreview.src = state.draftPhoto;
       els.chatPhotoBar.classList.remove('hidden');
       soundFX.playSoftClick();
@@ -439,18 +431,17 @@ export function initChatView({ userRole, isVisible }) {
 
   els.chatKissShowerBtn.addEventListener('click', () => {
     soundFX.playKissSmooch();
-    triggerScreenFlash('rgba(143, 22, 43, 0.25)');
-    spawnRomanticBurst(els.chatKissShowerBtn, ['💋', '♥'], 10);
-    sendMessage('💋💋💋');
+    spawnRomanticBurst(els.chatKissShowerBtn, ['💋', '♥'], 6);
+    sendMessage('💋💋💋', true);
   });
 
-  els.chatThemeBtn.addEventListener('click', () => {
-    state.themeIdx = (state.themeIdx + 1) % CHAT_THEMES.length;
-    try { localStorage.setItem(PREF_CHAT_THEME_KEY, String(state.themeIdx)); } catch (_) {}
-    CHAT_THEMES.forEach(cls => els.chatShell.classList.remove(cls));
-    els.chatShell.classList.add(CHAT_THEMES[state.themeIdx]);
+  els.chatWallBtn.addEventListener('click', () => {
+    state.wallIdx = (state.wallIdx + 1) % CHAT_WALLS.length;
+    try { localStorage.setItem(PREF_CHAT_WALL_KEY, String(state.wallIdx)); } catch (_) {}
+    applyChatWallpaper();
+    state.lastRenderSig = '';
+    renderMessages();
     soundFX.playSoftClick();
-    showToast(CHAT_THEME_NAMES[state.themeIdx]);
   });
 
   function markIncomingAsSeen() {
@@ -488,21 +479,26 @@ export function initChatView({ userRole, isVisible }) {
       markIncomingAsSeen();
     }
 
-    const shouldAutoScroll = visibleNow && ((isNewFromPartner && isChatNearBottom()) || prevLen === 0);
-    renderMessages(shouldAutoScroll);
+    renderMessages(visibleNow && prevLen === 0);
 
     updatePartnerPresenceUI(data.partnerPresence, userRole, (isTyping) => {
-      const wasHidden = els.chatTypingBubble.classList.contains('hidden');
-      els.chatTypingBubble.classList.toggle('hidden', !isTyping);
-      if (visibleNow && isTyping && wasHidden) scrollChatToBottom(true);
+      const wasHidden = els.chatTypingBar.classList.contains('hidden');
+      els.chatTypingBar.classList.toggle('hidden', !isTyping);
+      if (isTyping) els.chatTypingLabel.textContent = `${userRole === 'viviiii' ? 'Bittu' : 'Vivi'} is typing...`;
+      if (visibleNow && isTyping && wasHidden) {
+        requestAnimationFrame(() => { els.chatMessages.scrollTop = els.chatMessages.scrollHeight; });
+      }
     });
   }
 
   function onShow() {
+    applyChatWallpaper();
     markIncomingAsSeen();
-    renderMessages(false);
-    scrollChatToBottom(false);
+    state.lastRenderSig = '';
+    renderMessages(true);
   }
 
+  applyChatWallpaper();
+  updateBlurToggleUI();
   return { applyState, onShow };
 }

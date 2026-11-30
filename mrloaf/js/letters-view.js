@@ -2,34 +2,59 @@ import {
   LETTER_EFFECTS,
   LETTER_FONTS,
   PAPER_THEMES,
-  TEXTURE_CLASSES,
+  TEXTURE_THEMES,
+  createHeartWaxSealSVG,
   escapeHtml,
   formatDisplayDate,
+  getTodayISO,
   parsePaperStyle,
-  renderHeartWaxSealSVG,
 } from './config.js';
 import { soundFX } from './audio.js';
-import { deleteLetter, updateLetter } from './storage.js';
+import { deleteLetter, refreshSingleLetter, updateLetter } from './storage.js';
 import {
+  mrLoafReact,
   setCatMailState,
   setCurrentActivity,
   showToast,
   spawnFloatingEmoji,
-  spawnRomanticBurst,
+  spawnSparks,
   triggerScreenFlash,
 } from './shell.js';
 
 function isLetterTimeLocked(letter, userRole) {
-  return Boolean(letter?.meta?.unlockAt && Date.now() < letter.meta.unlockAt && userRole === 'viviiii');
+  return Boolean(letter?.meta?.unlockAt && Number(letter.meta.unlockAt) > Date.now() && userRole === 'viviiii');
 }
 
-function formatCountdown(unlockAt) {
-  const diff = Math.max(0, unlockAt - Date.now());
-  const hrs = Math.floor(diff / 3600000);
-  const mins = Math.floor((diff % 3600000) / 60000);
-  if (hrs >= 24) return `${Math.floor(hrs / 24)}d ${hrs % 24}h`;
-  if (hrs > 0) return `${hrs}h ${mins}m`;
-  return `${Math.max(1, mins)}m`;
+function formatCountdown(ms) {
+  if (ms <= 0) return 'Ready to open ♥';
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m ${s % 60}s`;
+  return `${m}m ${s % 60}s`;
+}
+
+function computeLetterStreak(letters) {
+  const dates = [...new Set(letters.map(l => l.date).filter(Boolean))].sort().reverse();
+  if (!dates.length) return 0;
+  let streak = 1;
+  for (let i = 1; i < dates.length; i++) {
+    const prev = new Date(`${dates[i - 1]}T00:00:00`);
+    const curr = new Date(`${dates[i]}T00:00:00`);
+    if (Math.round((prev - curr) / 86400000) === 1) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function getKissCounts(letter) {
+  const list = Array.isArray(letter?.meta?.kisses) ? letter.meta.kisses : [];
+  let b = 0, v = 0;
+  list.forEach(k => {
+    if (k.by === 'bittu') b++;
+    else v++;
+  });
+  return { b, v, list };
 }
 
 export function initLettersView({ userRole }) {
@@ -40,6 +65,7 @@ export function initLettersView({ userRole }) {
     deleteArmed: false,
     isSavingPS: false,
     kissMode: false,
+    countdownTimer: null,
     lastLettersSignature: '',
     didInitialScroll: false,
   };
@@ -47,58 +73,67 @@ export function initLettersView({ userRole }) {
   let psTypingTimer = null;
 
   const els = {
+    headerStreakBadge: document.getElementById('header-streak-badge'),
+    mailboxFlagDot: document.getElementById('mailbox-flag-dot'),
     mailboxHeadline: document.getElementById('mailbox-headline'),
-    mailboxSubline: document.getElementById('mailbox-subline'),
+    mailboxDateLabel: document.getElementById('mailbox-date-label'),
+    streakPillTag: document.getElementById('streak-pill-tag'),
+    streakDaysCount: document.getElementById('streak-days-count'),
+    totalLettersCount: document.getElementById('total-letters-count'),
+    unreadPillTag: document.getElementById('unread-pill-tag'),
+    unreadLettersCount: document.getElementById('unread-letters-count'),
     filterBtns: document.querySelectorAll('.filter-btn'),
     lettersGrid: document.getElementById('letters-grid'),
     emptyState: document.getElementById('empty-state'),
+    emptyStateText: document.getElementById('empty-state-text'),
 
     readerModal: document.getElementById('reader-modal'),
     readerBackdrop: document.getElementById('reader-backdrop'),
     sealedStage: document.getElementById('sealed-stage'),
     closeSealedBtn: document.getElementById('close-sealed-btn'),
-    sealedDate: document.getElementById('sealed-date'),
-    sealedTitle: document.getElementById('sealed-title'),
+    sealedTitlePreview: document.getElementById('sealed-title-preview'),
+    sealedReadyWrap: document.getElementById('sealed-ready-wrap'),
+    sealedLockedWrap: document.getElementById('sealed-locked-wrap'),
+    sealedCountdownText: document.getElementById('sealed-countdown-text'),
+    sealedUnlockDateText: document.getElementById('sealed-unlock-date-text'),
     breakSealBtn: document.getElementById('break-seal-btn'),
-    breakSealSvg: document.getElementById('break-seal-svg'),
+
+    unfoldedStage: document.getElementById('unfolded-stage'),
     readerPaper: document.getElementById('reader-paper'),
-    readerShimmerOverlay: document.getElementById('reader-shimmer-overlay'),
     readerInnerFrame: document.getElementById('reader-inner-frame'),
-    readerKissLayer: document.getElementById('reader-kiss-layer'),
-    readerKissModeBtn: document.getElementById('reader-kiss-mode-btn'),
-    readerKissCount: document.getElementById('reader-kiss-count'),
-    kissModeBanner: document.getElementById('kiss-mode-banner'),
-    kissModeDoneBtn: document.getElementById('kiss-mode-done-btn'),
-    burnFlameVeil: document.getElementById('burn-flame-veil'),
+    readerKissesLayer: document.getElementById('reader-kisses-layer'),
     readerDate: document.getElementById('reader-date'),
     readerMood: document.getElementById('reader-mood'),
-    readerFavBtn: document.getElementById('reader-fav-btn'),
-    readerFavIcon: document.getElementById('reader-fav-icon'),
+    readerKissBtn: document.getElementById('reader-kiss-btn'),
+    readerKissCounts: document.getElementById('reader-kiss-counts'),
+    kissModeHint: document.getElementById('kiss-mode-hint'),
     readerDeleteBtn: document.getElementById('reader-delete-btn'),
     readerDeleteLabel: document.getElementById('reader-delete-label'),
+    readerFavBtn: document.getElementById('reader-fav-btn'),
+    readerFavIcon: document.getElementById('reader-fav-icon'),
     closeReaderBtn: document.getElementById('close-reader-btn'),
     readerBurnBanner: document.getElementById('reader-burn-banner'),
-    readerSalutation: document.getElementById('reader-salutation'),
+    readerBurnText: document.getElementById('reader-burn-text'),
     readerTitle: document.getElementById('reader-title'),
+    readerSalutation: document.getElementById('reader-salutation'),
     readerBody: document.getElementById('reader-body'),
     readerPolaroidWrap: document.getElementById('reader-polaroid-wrap'),
     readerPolaroidImg: document.getElementById('reader-polaroid-img'),
     readerPolaroidCaption: document.getElementById('reader-polaroid-caption'),
+    readerScratchWrap: document.getElementById('reader-scratch-wrap'),
+    readerScratchText: document.getElementById('reader-scratch-text'),
+    scratchCanvas: document.getElementById('scratch-canvas'),
     readerWhisperWrap: document.getElementById('reader-whisper-wrap'),
-    whisperHoldBox: document.getElementById('whisper-hold-box'),
+    readerWhisperBox: document.getElementById('reader-whisper-box'),
     whisperProgress: document.getElementById('whisper-progress'),
-    whisperHint: document.getElementById('whisper-hint'),
+    whisperHintLabel: document.getElementById('whisper-hint-label'),
     readerWhisperText: document.getElementById('reader-whisper-text'),
     readerCouponWrap: document.getElementById('reader-coupon-wrap'),
     readerCouponText: document.getElementById('reader-coupon-text'),
     claimCouponBtn: document.getElementById('claim-coupon-btn'),
     couponClaimedBadge: document.getElementById('coupon-claimed-badge'),
-    readerScratchWrap: document.getElementById('reader-scratch-wrap'),
-    readerScratchText: document.getElementById('reader-scratch-text'),
-    scratchBox: document.getElementById('scratch-box'),
-    scratchCanvas: document.getElementById('scratch-canvas'),
     readerClosing: document.getElementById('reader-closing'),
-    readerKissStamp: document.getElementById('reader-kiss-stamp'),
+    readerSignatureKiss: document.getElementById('reader-signature-kiss'),
     reactionBtns: document.querySelectorAll('.reaction-btn'),
     psDisplay: document.getElementById('ps-display'),
     psText: document.getElementById('ps-text'),
@@ -108,36 +143,79 @@ export function initLettersView({ userRole }) {
     replySubmitBtn: document.getElementById('reply-submit-btn'),
     replySubmitLabel: document.getElementById('reply-submit-label'),
     burnKissOverlay: document.getElementById('burn-kiss-overlay'),
-    burnKissMark: document.getElementById('burn-kiss-mark'),
   };
-
-  if (els.mailboxHeadline) {
-    els.mailboxHeadline.textContent = userRole === 'viviiii' ? 'Letters' : 'Sent';
-  }
 
   function renderSummary() {
     const total = state.letters.length;
     const unread = state.letters.filter(l => !l.isRead).length;
-    els.mailboxSubline.textContent = unread > 0
-      ? `${total} total • ${unread} unopened`
-      : `${total} letter${total === 1 ? '' : 's'}`;
+    const streak = computeLetterStreak(state.letters);
+
+    els.totalLettersCount.textContent = String(total);
+    els.unreadLettersCount.textContent = String(unread);
+    els.unreadPillTag.classList.toggle('hidden', unread === 0);
+
+    els.streakDaysCount.textContent = String(streak);
+    els.streakPillTag.classList.toggle('hidden', streak < 1);
+
+    const badge = document.getElementById('header-streak-badge');
+    if (badge) {
+      if (total > 0) {
+        badge.textContent = streak > 1
+          ? `${streak}d streak • ${total} letters`
+          : `${total} ${total === 1 ? 'letter' : 'letters'}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    els.mailboxDateLabel.innerHTML = `<span class="material-symbols-rounded text-[12px] text-rosewood">calendar_month</span><span>${escapeHtml(formatDisplayDate(getTodayISO(0)))}</span>`;
+
+    if (userRole === 'viviiii') {
+      if (unread > 0) {
+        els.mailboxFlagDot.className = 'w-2.5 h-2.5 rounded-full bg-burgundy animate-pulse shrink-0';
+        els.mailboxHeadline.textContent = `${unread} sealed ${unread === 1 ? 'letter' : 'letters'}`;
+      } else {
+        els.mailboxFlagDot.className = 'w-2.5 h-2.5 rounded-full bg-gold/50 shrink-0';
+        els.mailboxHeadline.textContent = 'Mailbox';
+      }
+    } else {
+      els.mailboxFlagDot.className = unread > 0 ? 'w-2.5 h-2.5 rounded-full bg-burgundy shrink-0' : 'w-2.5 h-2.5 rounded-full bg-gold/50 shrink-0';
+      els.mailboxHeadline.textContent = 'Sent';
+    }
+
     setCatMailState(userRole === 'viviiii' && unread > 0);
   }
 
+  function renderFilterButtons() {
+    els.filterBtns.forEach(btn => {
+      const active = btn.dataset.filter === state.filter;
+      btn.className = active
+        ? 'filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-burgundy text-cream shadow-sm transition-all flex items-center gap-1'
+        : 'filter-btn ad-pill shrink-0 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-cream/90 text-mutedink border border-gold/25 hover:text-rosewood transition-all flex items-center gap-1';
+    });
+  }
+
   function computeSignature(ordered) {
-    return `${state.filter}|` + ordered.map(l => [
-      l.id,
-      l.isRead ? 1 : 0,
-      l.isFavorite ? 1 : 0,
-      l.title,
-      l.body.slice(0, 60),
-      l.paper,
-      l.seal,
-      l.ps || '',
-      l.meta?.couponClaimed ? 1 : 0,
-      l.meta?.kisses?.length || 0,
-      isLetterTimeLocked(l, userRole) ? 1 : 0,
-    ].join(':')).join('|');
+    return `${state.filter}|` + ordered.map(l => {
+      const kc = getKissCounts(l);
+      const rc = Object.values(l.reactions || {}).reduce((a, b) => a + Number(b || 0), 0);
+      return [
+        l.id,
+        l.isRead ? 1 : 0,
+        l.isFavorite ? 1 : 0,
+        l.title,
+        l.body.slice(0, 60),
+        l.paper,
+        l.seal,
+        l.ps || '',
+        l.meta?.couponClaimed ? 1 : 0,
+        kc.b,
+        kc.v,
+        rc,
+        isLetterTimeLocked(l, userRole) ? 1 : 0,
+      ].join(':');
+    }).join('|');
   }
 
   function renderLettersGrid(force = false) {
@@ -153,139 +231,280 @@ export function initLettersView({ userRole }) {
 
     const sig = computeSignature(ordered);
     if (!force && sig === state.lastLettersSignature) return;
-    const isFirstBuild = state.lastLettersSignature === '';
     state.lastLettersSignature = sig;
 
+    els.lettersGrid.innerHTML = '';
+
     if (!ordered.length) {
-      els.lettersGrid.innerHTML = '';
       els.emptyState.classList.remove('hidden');
+      els.emptyStateText.textContent = 'No letters yet.';
       return;
     }
     els.emptyState.classList.add('hidden');
-    els.lettersGrid.innerHTML = '';
 
     let dividerInserted = false;
-    ordered.forEach((letter, idx) => {
+    ordered.forEach(letter => {
       if (userRole === 'viviiii' && !dividerInserted && !letter.isRead && readLetters.length > 0) {
         dividerInserted = true;
-        const div = document.createElement('div');
-        div.className = 'col-span-full flex items-center gap-3 py-1';
-        div.innerHTML = `
-          <div class="h-px flex-1 bg-gold/25"></div>
-          <span class="px-3 py-0.5 rounded-full ui-soft border text-[10px] font-semibold uppercase tracking-[0.18em] ui-muted">Unopened</span>
-          <div class="h-px flex-1 bg-gold/25"></div>
+        const divider = document.createElement('div');
+        divider.className = 'col-span-full flex items-center gap-3 py-1';
+        divider.innerHTML = `
+          <span class="h-px flex-1 bg-burgundy/25"></span>
+          <span class="px-3 py-1 rounded-full bg-blush text-burgundy text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1 shadow-sm">
+            <span class="material-symbols-rounded icon-filled text-[12px]">favorite</span>
+            <span>New &amp; Sealed</span>
+          </span>
+          <span class="h-px flex-1 bg-burgundy/25"></span>
         `;
-        els.lettersGrid.appendChild(div);
+        els.lettersGrid.appendChild(divider);
       }
 
-      const style = parsePaperStyle(letter.paper);
-      const theme = PAPER_THEMES[style.color];
-      const tex = TEXTURE_CLASSES[style.texture];
-      const font = LETTER_FONTS[style.font];
-      const effect = LETTER_EFFECTS[style.effect];
-      const locked = isLetterTimeLocked(letter, userRole);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'group text-left w-full rounded-2xl sm:rounded-3xl border transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99] focus:outline-none relative overflow-hidden';
 
-      const card = document.createElement('div');
-      if (isFirstBuild) card.style.animationDelay = `${Math.min(idx * 35, 220)}ms`;
-
-      if (!letter.isRead && userRole === 'viviiii') {
-        card.className = `letter-card ${isFirstBuild ? 'card-enter-once ' : ''}cursor-pointer relative overflow-hidden rounded-3xl border border-gold/40 bg-gradient-to-br from-[#230D14] via-[#1A0910] to-[#2C101A] text-cream px-5 py-8 sm:px-6 sm:py-10 shadow-lg flex flex-col items-center justify-center text-center gap-4 min-h-[185px] sm:min-h-[215px]`;
+      const isSealedForViviiii = !letter.isRead && userRole === 'viviiii';
+      if (isSealedForViviiii) {
+        card.classList.add('bg-cream', 'tex-linen', 'border-gold/45', 'shadow-md', 'hover:shadow-xl', 'p-6');
         card.innerHTML = `
-          ${renderHeartWaxSealSVG(letter.seal, 'w-16 h-16 sm:w-20 sm:h-20')}
-          <div class="space-y-1 max-w-[92%]">
-            <h3 class="font-display italic text-xl sm:text-2xl font-medium text-cream leading-snug">${escapeHtml(letter.title)}</h3>
-            ${locked ? `<p class="text-[11px] text-gold/85">Opens in ${formatCountdown(letter.meta.unlockAt)}</p>` : ''}
+          <div class="py-5 flex flex-col items-center justify-center text-center gap-3.5">
+            <div class="transition-transform duration-300 group-hover:scale-110">
+              ${createHeartWaxSealSVG(letter.seal, 72)}
+            </div>
+            <p class="font-display text-lg sm:text-xl font-semibold text-rosewood line-clamp-2 px-2">${escapeHtml(letter.title)}</p>
           </div>
         `;
       } else {
-        const metaNotes = [];
-        if (letter.ps) metaNotes.push('P.S.');
-        if (letter.meta?.polaroid?.dataUrl) metaNotes.push('Photo');
-        if (letter.meta?.coupon) metaNotes.push(letter.meta.couponClaimed ? 'Claimed' : 'Coupon');
-        if (letter.meta?.burnAfterRead) metaNotes.push('Burns');
+        const style = parsePaperStyle(letter.paper);
+        const theme = PAPER_THEMES[style.color] || PAPER_THEMES.parchment;
+        const tex = TEXTURE_THEMES[style.texture] || TEXTURE_THEMES.linen;
+        const font = LETTER_FONTS[style.font] || LETTER_FONTS.serif;
+        const totalReacts = Object.values(letter.reactions || {}).reduce((a, b) => a + Number(b || 0), 0);
+        const kc = getKissCounts(letter);
 
-        const paperContrast = theme.dark ? 'paper-dark' : 'paper-light';
-        card.className = `letter-card ${isFirstBuild ? 'card-enter-once ' : ''}cursor-pointer relative overflow-hidden rounded-3xl border border-gold/35 p-6 shadow-md flex flex-col justify-between gap-4 ${theme.classes} ${tex.cls} ${effect.cls} ${paperContrast}`;
+        card.classList.add(theme.bg, theme.text, theme.border, tex.cls, 'shadow-sm', 'hover:shadow-lg', 'p-4', 'sm:p-5');
         card.innerHTML = `
-          ${style.effect === 'shimmer' ? '<div class="effect-shimmer-overlay"></div>' : ''}
-          <div class="relative z-10 space-y-2.5">
-            <div class="flex items-center justify-between gap-2 text-[11px] opacity-75 font-medium">
-              <span>${formatDisplayDate(letter.date)}</span>
-              <span class="flex items-center gap-1.5">
-                ${letter.isFavorite ? '<span class="material-symbols-rounded icon-filled text-[15px] paper-accent">favorite</span>' : ''}
-                ${!letter.isRead ? '<span class="px-2 py-0.5 rounded-full bg-burgundy text-cream text-[9px] uppercase tracking-wider">Unread</span>' : ''}
-              </span>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[10px] uppercase tracking-wider opacity-70">${escapeHtml(formatDisplayDate(letter.date))}</span>
+            <div class="flex items-center gap-1">
+              ${userRole === 'bittu' ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-semibold uppercase ${letter.isRead ? 'bg-black/10' : 'bg-burgundy text-cream'}">${letter.isRead ? 'Opened' : 'Sealed'}</span>` : ''}
+              ${letter.isFavorite ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-semibold bg-burgundy/15 text-burgundy inline-flex items-center gap-0.5"><span class="material-symbols-rounded icon-filled text-[10px]">favorite</span>Saved</span>' : ''}
             </div>
-            <h3 class="font-display text-xl font-semibold leading-snug">${escapeHtml(letter.title)}</h3>
-            <p class="${font.cls} text-base opacity-85 line-clamp-3">${escapeHtml(letter.body)}</p>
           </div>
-          <div class="relative z-10 flex items-center justify-between gap-2 pt-3 border-t paper-border text-[11px] opacity-80">
-            <span class="truncate">${escapeHtml(letter.mood)}</span>
-            ${metaNotes.length ? `<span class="truncate text-[10px] font-medium opacity-75">${metaNotes.join(' · ')}</span>` : ''}
+          <h3 class="font-display text-lg font-semibold mb-1 line-clamp-1">${escapeHtml(letter.title)}</h3>
+          <p class="${font.card} opacity-80 line-clamp-3">${escapeHtml(letter.body)}</p>
+          <div class="mt-3 pt-2.5 border-t border-current/15 flex items-center justify-between gap-1.5 flex-wrap text-[10px]">
+            <div class="flex items-center gap-1 flex-wrap">
+              ${letter.mood ? `<span class="px-2 py-0.5 rounded-full bg-black/10 font-medium">${escapeHtml(letter.mood)}</span>` : ''}
+              ${letter.meta?.burnAfterRead ? '<span class="px-2 py-0.5 rounded-full bg-burgundy text-cream font-semibold">🔥 Burn</span>' : ''}
+              ${letter.meta?.scratch ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 font-semibold">Scratch</span>' : ''}
+              ${letter.meta?.polaroid?.dataUrl ? '<span class="px-2 py-0.5 rounded-full bg-black/10">📸</span>' : ''}
+              ${letter.ps ? '<span class="px-2 py-0.5 rounded-full bg-blush text-burgundy font-semibold">P.S. 💌</span>' : ''}
+            </div>
+            <div class="flex items-center gap-1">
+              ${(kc.b > 0 || kc.v > 0) ? `<span class="px-2 py-0.5 rounded-full bg-burgundy/15 text-burgundy font-semibold">💋 B ${kc.b} · V ${kc.v}</span>` : ''}
+              ${totalReacts > 0 ? `<span class="px-2 py-0.5 rounded-full bg-black/10 font-medium">${totalReacts} ♥</span>` : ''}
+            </div>
           </div>
         `;
       }
 
-      card.addEventListener('click', () => {
-        if (locked) {
-          soundFX.playSoftClick();
-          showToast(`Opens in ${formatCountdown(letter.meta.unlockAt)}`);
-          return;
-        }
-        openLetterModal(letter.id);
-      });
+      card.addEventListener('click', () => openLetterModal(letter.id));
       els.lettersGrid.appendChild(card);
     });
+  }
+
+  function resetDeleteConfirm() {
+    state.deleteArmed = false;
+    els.readerDeleteLabel.classList.add('hidden');
+    els.readerDeleteBtn.classList.remove('bg-burgundy', 'text-cream');
+  }
+
+  function setKissMode(on) {
+    state.kissMode = Boolean(on);
+    els.kissModeHint.classList.toggle('hidden', !state.kissMode);
+    els.readerKissBtn.classList.toggle('bg-burgundy', state.kissMode);
+    els.readerKissBtn.classList.toggle('text-cream', state.kissMode);
+    els.readerInnerFrame.classList.toggle('cursor-crosshair', state.kissMode);
+  }
+
+  function renderLetterKisses(letter) {
+    const { b, v, list } = getKissCounts(letter);
+    els.readerKissCounts.textContent = `B ${b} · V ${v}`;
+    els.readerKissesLayer.innerHTML = '';
+    list.forEach(k => {
+      const mark = document.createElement('span');
+      mark.textContent = '💋';
+      const isBittu = k.by === 'bittu';
+      mark.className = 'absolute select-none pointer-events-none text-2xl sm:text-3xl';
+      mark.style.left = `${Math.max(4, Math.min(92, Number(k.x) || 50))}%`;
+      mark.style.top = `${Math.max(4, Math.min(92, Number(k.y) || 50))}%`;
+      mark.style.transform = `translate(-50%, -50%) rotate(${Number(k.rot) || 0}deg)`;
+      mark.style.opacity = isBittu ? '0.68' : '0.82';
+      mark.style.filter = isBittu ? 'hue-rotate(-18deg) saturate(1.15)' : 'drop-shadow(0 2px 6px rgba(190,24,65,0.4))';
+      els.readerKissesLayer.appendChild(mark);
+    });
+  }
+
+  let scratchState = { drawing: false, revealed: false };
+  function initScratchCanvas() {
+    const canvas = els.scratchCanvas;
+    if (!canvas) return;
+    scratchState = { drawing: false, revealed: false };
+    canvas.classList.remove('opacity-0', 'pointer-events-none');
+    canvas.style.transition = 'opacity 0.45s ease';
+
+    requestAnimationFrame(() => {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(220, Math.floor(rect.width));
+      const h = Math.max(76, Math.floor(rect.height));
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#8B1E32');
+      grad.addColorStop(0.5, '#C9A25B');
+      grad.addColorStop(1, '#5C2230');
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(255,248,236,0.9)';
+      ctx.font = '600 13px Quicksand, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Scratch to see', w / 2, h / 2);
+    });
+  }
+
+  function scratchAt(clientX, clientY) {
+    if (scratchState.revealed) return;
+    const canvas = els.scratchCanvas;
+    const rect = canvas.getBoundingClientRect();
+    const x = ((clientX - rect.left) / rect.width) * canvas.width;
+    const y = ((clientY - rect.top) / rect.height) * canvas.height;
+    const ctx = canvas.getContext('2d');
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.arc(x, y, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (Math.random() < 0.38) spawnSparks(clientX, clientY, 2);
+
+    try {
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let cleared = 0;
+      const step = 32;
+      const total = Math.floor(data.length / (4 * step));
+      for (let i = 3; i < data.length; i += 4 * step) {
+        if (data[i] < 40) cleared++;
+      }
+      if (total > 0 && cleared / total > 0.45) {
+        scratchState.revealed = true;
+        canvas.classList.add('opacity-0', 'pointer-events-none');
+        soundFX.playKissSmooch();
+        triggerScreenFlash();
+        spawnSparks(clientX, clientY, 10);
+        spawnFloatingEmoji('💋', null, { x: clientX, y: clientY });
+      }
+    } catch (_) {}
   }
 
   function openLetterModal(id) {
     const letter = state.letters.find(l => l.id === id);
     if (!letter) return;
     state.activeLetterId = id;
-    state.deleteArmed = false;
-    els.readerDeleteLabel.classList.add('hidden');
-    els.readerDeleteBtn.classList.remove('bg-burgundy', 'text-cream', 'border-burgundy');
+    resetDeleteConfirm();
+    setKissMode(false);
     els.readerModal.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
 
     if (!letter.isRead && userRole === 'viviiii') {
-      els.sealedStage.classList.remove('hidden');
-      els.readerPaper.classList.add('hidden');
-      els.sealedDate.textContent = formatDisplayDate(letter.date);
-      els.sealedTitle.textContent = letter.title;
-      els.breakSealSvg.innerHTML = renderHeartWaxSealSVG(letter.seal, 'w-28 h-28');
-      setCurrentActivity('opening');
+      showSealedStage(letter);
     } else {
-      showUnfoldedLetter(letter);
+      showUnfoldedStage(letter);
+    }
+
+    refreshSingleLetter(id).then(fresh => {
+      if (!fresh || state.activeLetterId !== id || state.isSavingPS) return;
+      const idx = state.letters.findIndex(l => l.id === id);
+      if (idx !== -1) state.letters[idx] = fresh;
+      renderSummary();
+      renderLettersGrid();
+      if (!els.unfoldedStage.classList.contains('hidden')) {
+        updateReaderDynamicUI(fresh);
+      }
+    }).catch(() => {});
+  }
+
+  function showSealedStage(letter) {
+    els.unfoldedStage.classList.add('hidden');
+    els.sealedStage.classList.remove('hidden');
+    els.sealedTitlePreview.textContent = letter.title;
+    setCurrentActivity('opening');
+
+    clearInterval(state.countdownTimer);
+    const locked = isLetterTimeLocked(letter, userRole);
+    els.sealedReadyWrap.classList.toggle('hidden', locked);
+    els.sealedLockedWrap.classList.toggle('hidden', !locked);
+
+    if (locked) {
+      const unlockAt = Number(letter.meta.unlockAt);
+      els.sealedUnlockDateText.textContent = `Opens ${new Date(unlockAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+      const tick = () => {
+        const rem = unlockAt - Date.now();
+        if (rem <= 0) {
+          clearInterval(state.countdownTimer);
+          showSealedStage(letter);
+          return;
+        }
+        els.sealedCountdownText.textContent = formatCountdown(rem);
+      };
+      tick();
+      state.countdownTimer = setInterval(tick, 1000);
+    } else {
+      els.breakSealBtn.innerHTML = createHeartWaxSealSVG(letter.seal, 92);
     }
   }
 
-  function showUnfoldedLetter(letter) {
+  function showUnfoldedStage(letter) {
+    clearInterval(state.countdownTimer);
     els.sealedStage.classList.add('hidden');
-    els.readerPaper.classList.remove('hidden', 'paper-burning');
-    els.burnFlameVeil.classList.add('hidden');
-    els.burnFlameVeil.classList.remove('burn-veil-active');
+    els.unfoldedStage.classList.remove('hidden');
+    soundFX.playPaperRustle();
     setCurrentActivity('reading');
 
     const style = parsePaperStyle(letter.paper);
-    const theme = PAPER_THEMES[style.color];
-    const tex = TEXTURE_CLASSES[style.texture];
-    const font = LETTER_FONTS[style.font];
-    const effect = LETTER_EFFECTS[style.effect];
-    const paperContrast = theme.dark ? 'paper-dark' : 'paper-light';
+    const theme = PAPER_THEMES[style.color] || PAPER_THEMES.parchment;
+    const tex = TEXTURE_THEMES[style.texture] || TEXTURE_THEMES.linen;
+    const font = LETTER_FONTS[style.font] || LETTER_FONTS.serif;
+    const effKey = (letter.meta?.effect && LETTER_EFFECTS[letter.meta.effect]) ? letter.meta.effect : style.effect;
+    const eff = LETTER_EFFECTS[effKey] || LETTER_EFFECTS.none;
 
-    els.readerPaper.className = `relative z-10 w-full max-w-3xl max-h-[92dvh] sm:max-h-[88vh] rounded-3xl border border-gold/40 shadow-2xl p-2.5 sm:p-6 animate-unfold ${theme.classes} ${tex.cls} ${effect.cls} ${paperContrast}`;
-    els.readerShimmerOverlay.classList.toggle('hidden', style.effect !== 'shimmer');
-    els.readerDate.textContent = formatDisplayDate(letter.date);
-    els.readerMood.textContent = letter.mood;
-    els.readerSalutation.textContent = letter.salutation;
+    els.readerPaper.className = `w-full max-h-[92dvh] overflow-y-auto overscroll-contain rounded-2xl sm:rounded-3xl border shadow-2xl p-2 sm:p-3.5 relative ${theme.bg} ${theme.text} ${theme.border} ${tex.cls}`;
+    els.readerInnerFrame.className = `letter-inner-frame rounded-xl sm:rounded-2xl p-4 sm:p-7 relative ${eff.cls}`;
+    els.readerPaper.scrollTop = 0;
+
+    els.readerDate.innerHTML = `<span class="material-symbols-rounded text-[14px]">calendar_month</span><span>${escapeHtml(formatDisplayDate(letter.date))}</span>`;
+    if (letter.mood) {
+      els.readerMood.textContent = letter.mood;
+      els.readerMood.classList.remove('hidden');
+    } else {
+      els.readerMood.classList.add('hidden');
+    }
+
     els.readerTitle.textContent = letter.title;
-    els.readerBody.className = `whitespace-pre-wrap break-words text-base sm:text-xl leading-relaxed mb-7 ${font.cls}`;
-    els.readerBody.textContent = letter.body;
-    els.readerClosing.textContent = letter.closing;
+    if (letter.meta?.burnAfterRead) {
+      els.readerBurnBanner.classList.remove('hidden');
+      els.readerBurnText.textContent = userRole === 'viviiii' ? 'Deletes after closing 🔥' : 'Deletes after reading 🔥';
+    } else {
+      els.readerBurnBanner.classList.add('hidden');
+    }
 
-    els.readerDeleteBtn.classList.toggle('hidden', userRole !== 'bittu');
-    els.readerBurnBanner.classList.toggle('hidden', !letter.meta?.burnAfterRead);
-    els.readerKissStamp.classList.toggle('hidden', style.effect !== 'kiss');
+    els.readerSalutation.textContent = letter.salutation || 'Vivi,';
+    els.readerBody.className = `${font.body} whitespace-pre-wrap break-words mb-6`;
+    els.readerBody.textContent = letter.body;
+    els.readerClosing.textContent = letter.closing || 'Love,';
+    els.readerSignatureKiss.classList.toggle('hidden', !(letter.meta?.kissStamp || style.wasKissEffect));
 
     if (letter.meta?.polaroid?.dataUrl) {
       els.readerPolaroidWrap.classList.remove('hidden');
@@ -295,329 +514,213 @@ export function initLettersView({ userRole }) {
       els.readerPolaroidWrap.classList.add('hidden');
     }
 
-    if (letter.meta?.whisper) {
-      els.readerWhisperWrap.classList.remove('hidden');
-      els.readerWhisperText.textContent = letter.meta.whisper;
-      els.readerWhisperText.classList.add('blur-md');
-      els.whisperProgress.style.width = '0%';
-      els.whisperHint.textContent = 'Hold to read';
-    } else {
-      els.readerWhisperWrap.classList.add('hidden');
-    }
-
     if (letter.meta?.scratch) {
       els.readerScratchWrap.classList.remove('hidden');
       els.readerScratchText.textContent = letter.meta.scratch;
-      setTimeout(() => initScratchCard(), 350);
+      initScratchCanvas();
     } else {
       els.readerScratchWrap.classList.add('hidden');
     }
 
-    setKissMode(false);
-    els.replyInput.value = '';
-    els.readerKissLayer.dataset.sig = '';
-    updateReaderDynamicUI(letter);
-  }
-
-  function setKissMode(active) {
-    state.kissMode = active;
-    els.readerPaper.classList.toggle('kiss-mode-active', active);
-    els.kissModeBanner.classList.toggle('hidden', !active);
-    els.readerKissModeBtn.classList.toggle('bg-burgundy', active);
-    els.readerKissModeBtn.classList.toggle('text-cream', active);
-  }
-
-  function renderLetterKisses(letter, animateLast = false) {
-    if (!els.readerKissLayer) return;
-    const kisses = Array.isArray(letter?.meta?.kisses) ? letter.meta.kisses : [];
-    const bittuCount = kisses.filter(k => k.by === 'bittu').length;
-    const vivCount = kisses.filter(k => k.by !== 'bittu').length;
-
-    const parts = [];
-    if (bittuCount > 0) parts.push(`B ${bittuCount}`);
-    if (vivCount > 0) parts.push(`V ${vivCount}`);
-    els.readerKissCount.textContent = parts.join(' · ');
-
-    const sig = JSON.stringify(kisses);
-    if (!animateLast && els.readerKissLayer.dataset.sig === sig) return;
-    els.readerKissLayer.dataset.sig = sig;
-    els.readerKissLayer.innerHTML = '';
-
-    kisses.forEach((k, idx) => {
-      const wrap = document.createElement('div');
-      const isNewest = animateLast && idx === kisses.length - 1;
-      const isBittu = k.by === 'bittu';
-      wrap.className = `letter-kiss-mark ${isNewest ? 'letter-kiss-pop' : ''}`;
-      wrap.style.left = `${k.x}%`;
-      wrap.style.top = `${k.y}%`;
-      wrap.style.setProperty('--krot', `${k.rot || -10}deg`);
-      wrap.innerHTML = `
-        <svg viewBox="0 0 110 70" class="w-14 sm:w-16 h-auto">
-          <path d="M11 34 C 22 18, 38 10, 48 18 C 52.5 21.5, 57.5 21.5, 62 18 C 72 10, 88 18, 99 34 C 86 30, 73 33, 55 31 C 37 33, 24 30, 11 34 Z" fill="${isBittu ? '#8B1E32' : '#B91C3C'}" />
-          <path d="M14 38 C 29 36, 42 39, 55 38 C 68 39, 81 36, 96 38 C 87 57, 71 63, 55 62 C 39 63, 23 57, 14 38 Z" fill="${isBittu ? '#9F1239' : '#C81E42'}" />
-        </svg>
-      `;
-      els.readerKissLayer.appendChild(wrap);
-    });
-  }
-
-  function updateReaderDynamicUI(letter) {
-    const isViv = userRole === 'viviiii';
-    renderLetterKisses(letter, false);
-
-    els.readerFavIcon.classList.toggle('icon-filled', letter.isFavorite);
-    els.readerFavIcon.classList.toggle('paper-accent', letter.isFavorite);
-    els.readerFavBtn.disabled = !isViv;
-    els.readerFavBtn.classList.toggle('cursor-default', !isViv);
-    els.readerFavBtn.classList.toggle('opacity-60', !isViv && !letter.isFavorite);
+    if (letter.meta?.whisper) {
+      els.readerWhisperWrap.classList.remove('hidden');
+      els.readerWhisperText.textContent = letter.meta.whisper;
+      els.readerWhisperBox.classList.remove('whisper-revealed');
+      els.whisperProgress.style.width = '0%';
+      els.whisperHintLabel.textContent = 'Hold to read';
+    } else {
+      els.readerWhisperWrap.classList.add('hidden');
+    }
 
     if (letter.meta?.coupon) {
       els.readerCouponWrap.classList.remove('hidden');
       els.readerCouponText.textContent = letter.meta.coupon;
-      const claimed = Boolean(letter.meta.couponClaimed);
-      els.claimCouponBtn.classList.toggle('hidden', claimed || !isViv);
-      els.couponClaimedBadge.classList.toggle('hidden', !claimed);
     } else {
       els.readerCouponWrap.classList.add('hidden');
     }
 
+    els.replyInput.value = '';
+    updateReaderDynamicUI(letter);
+  }
+
+  function updateReaderDynamicUI(letter) {
+    const isViv = userRole === 'viviiii';
+    const isBittu = userRole === 'bittu';
+
+    renderLetterKisses(letter);
+    els.readerDeleteBtn.classList.toggle('hidden', !isBittu);
+
+    els.readerFavIcon.classList.toggle('icon-filled', Boolean(letter.isFavorite));
+    els.readerFavIcon.classList.toggle('text-burgundy', Boolean(letter.isFavorite));
+    els.readerFavBtn.disabled = !isViv;
+    els.readerFavBtn.classList.toggle('opacity-55', !isViv);
+    els.readerFavBtn.classList.toggle('cursor-default', !isViv);
+
+    if (letter.meta?.coupon) {
+      const claimed = Boolean(letter.meta?.couponClaimed);
+      els.claimCouponBtn.classList.toggle('hidden', !(isViv && !claimed));
+      els.couponClaimedBadge.classList.toggle('hidden', !claimed);
+    }
+
+    const reactions = letter.reactions || {};
     els.reactionBtns.forEach(btn => {
-      const count = Number(letter.reactions?.[btn.dataset.emoji] || 0);
-      btn.querySelector('.reaction-count').textContent = count;
+      const countEl = btn.querySelector('.reaction-count');
+      if (countEl) countEl.textContent = String(reactions[btn.dataset.emoji] || 0);
       btn.disabled = !isViv;
+      btn.classList.toggle('opacity-70', !isViv);
       btn.classList.toggle('cursor-default', !isViv);
-      btn.classList.toggle('opacity-70', !isViv && count === 0);
-      btn.classList.toggle('bg-burgundy/20', count > 0);
     });
 
-    if (letter.ps) {
+    const psText = letter.ps || '';
+    if (psText) {
       els.psDisplay.classList.remove('hidden');
-      els.psText.textContent = letter.ps;
+      els.psText.textContent = psText;
       els.psEditBtn.classList.toggle('hidden', !isViv);
       els.replySubmitLabel.textContent = 'Update P.S.';
     } else {
       els.psDisplay.classList.add('hidden');
+      els.psEditBtn.classList.add('hidden');
       els.replySubmitLabel.textContent = 'Send P.S.';
     }
     els.replyForm.classList.toggle('hidden', !isViv);
   }
 
-  function showLingeringKissMark() {
-    els.burnKissOverlay.classList.remove('hidden');
-    els.burnKissMark.classList.remove('kiss-linger-anim');
-    void els.burnKissMark.offsetWidth;
-    els.burnKissMark.classList.add('kiss-linger-anim');
-    soundFX.playKissSmooch();
-    triggerScreenFlash('rgba(143, 22, 43, 0.34)');
-    setTimeout(() => els.burnKissOverlay.classList.add('hidden'), 4050);
-  }
+  function closeReaderModal() {
+    const closingId = state.activeLetterId;
+    const wasUnfolded = !els.unfoldedStage.classList.contains('hidden');
+    const closingLetter = state.letters.find(l => l.id === closingId);
 
-  function finalizeCloseReaderModal() {
-    state.activeLetterId = null;
+    clearInterval(state.countdownTimer);
     setKissMode(false);
     els.readerModal.classList.add('hidden');
     els.sealedStage.classList.add('hidden');
-    els.readerPaper.classList.add('hidden');
-    els.readerPaper.classList.remove('paper-burning');
-    els.burnFlameVeil.classList.add('hidden');
-    els.burnFlameVeil.classList.remove('burn-veil-active');
-    setCurrentActivity(userRole === 'viviiii' ? 'inbox' : 'sent');
-  }
+    els.unfoldedStage.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+    state.activeLetterId = null;
+    resetDeleteConfirm();
 
-  function closeReaderModal() {
-    const letter = state.letters.find(l => l.id === state.activeLetterId);
-    const shouldBurn = Boolean(
-      letter &&
-      letter.meta?.burnAfterRead &&
-      userRole === 'viviiii' &&
-      !els.readerPaper.classList.contains('hidden')
-    );
+    setCurrentActivity(userRole === 'viviiii' ? 'reading_inbox' : 'checking_sent');
 
-    if (shouldBurn) {
-      if (els.readerPaper.classList.contains('paper-burning')) return;
-      soundFX.playBurnCrackle();
-      els.burnFlameVeil.classList.remove('hidden');
-      els.burnFlameVeil.classList.add('burn-veil-active');
-      els.readerPaper.classList.add('paper-burning');
-      spawnRomanticBurst(els.readerPaper, ['🔥', '✨'], 10);
-
-      const idToBurn = letter.id;
-      setTimeout(async () => {
-        try { await deleteLetter(idToBurn); } catch (_) {}
-        state.letters = state.letters.filter(l => l.id !== idToBurn);
-        finalizeCloseReaderModal();
-        renderSummary();
-        renderLettersGrid(true);
-        showLingeringKissMark();
-      }, 1450);
-      return;
-    }
-
-    finalizeCloseReaderModal();
-  }
-
-  let scratchMouseUpBound = false;
-  let activeScratchStop = null;
-
-  function initScratchCard() {
-    const canvas = els.scratchCanvas;
-    const box = els.scratchBox;
-    if (!canvas || !box) return;
-    const w = box.clientWidth;
-    const h = box.clientHeight;
-    if (!w || !h) return;
-
-    canvas.width = w;
-    canvas.height = h;
-    canvas.style.opacity = '1';
-    canvas.style.pointerEvents = 'auto';
-
-    const ctx = canvas.getContext('2d');
-    const grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, '#5E1B28');
-    grad.addColorStop(0.5, '#C49A60');
-    grad.addColorStop(1, '#3D101B');
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-    ctx.lineWidth = 1;
-    for (let x = -h; x < w + h; x += 16) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x + h, h);
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = 'rgba(250, 244, 238, 0.92)';
-    ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('SCRATCH TO SEE', w / 2, h / 2);
-
-    let scratching = false;
-    let cleared = false;
-    let strokeCount = 0;
-
-    const getPos = (e) => {
-      const r = canvas.getBoundingClientRect();
-      const pt = e.touches ? e.touches[0] : e;
-      return { x: ((pt.clientX - r.left) / r.width) * w, y: ((pt.clientY - r.top) / r.height) * h };
-    };
-
-    const scratchAt = (e) => {
-      if (!scratching || cleared) return;
-      if (e.cancelable) e.preventDefault();
-      const { x, y } = getPos(e);
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.beginPath();
-      ctx.arc(x, y, 24, 0, Math.PI * 2);
-      ctx.fill();
-      strokeCount += 1;
-
-      if (strokeCount % 10 === 0) {
-        const pixels = ctx.getImageData(0, 0, w, h).data;
-        let transparent = 0;
-        let sampled = 0;
-        for (let i = 3; i < pixels.length; i += 32) {
-          sampled += 1;
-          if (pixels[i] === 0) transparent += 1;
-        }
-        if (sampled > 0 && transparent / sampled > 0.44) {
-          cleared = true;
-          canvas.style.opacity = '0';
-          canvas.style.pointerEvents = 'none';
-          soundFX.playKissSmooch();
-          spawnRomanticBurst(canvas, ['💋', '♥'], 10);
-        }
-      }
-    };
-
-    activeScratchStop = () => { scratching = false; };
-    if (!scratchMouseUpBound) {
-      scratchMouseUpBound = true;
-      window.addEventListener('mouseup', () => { if (activeScratchStop) activeScratchStop(); }, { passive: true });
-    }
-
-    canvas.onmousedown = (e) => { scratching = true; scratchAt(e); };
-    canvas.onmousemove = scratchAt;
-    canvas.ontouchstart = (e) => { scratching = true; scratchAt(e); };
-    canvas.ontouchmove = scratchAt;
-    canvas.ontouchend = () => { scratching = false; };
-  }
-
-  let whisperTimer = null;
-  let whisperPct = 0;
-  function startWhisperHold(e) {
-    if (e.cancelable) e.preventDefault();
-    clearInterval(whisperTimer);
-    whisperPct = 0;
-    els.whisperHint.textContent = 'Keep holding...';
-    soundFX.playHeartbeat();
-    whisperTimer = setInterval(() => {
-      whisperPct += 10;
-      els.whisperProgress.style.width = `${Math.min(100, whisperPct)}%`;
-      if (whisperPct >= 100) {
-        clearInterval(whisperTimer);
-        els.readerWhisperText.classList.remove('blur-md');
-        els.whisperHint.textContent = 'Revealed';
-        soundFX.playSparkle();
-        if (navigator.vibrate) navigator.vibrate(45);
-      }
-    }, 65);
-  }
-  function endWhisperHold() {
-    clearInterval(whisperTimer);
-    whisperPct = 0;
-    els.whisperProgress.style.width = '0%';
-    els.readerWhisperText.classList.add('blur-md');
-    els.whisperHint.textContent = 'Hold to read';
-  }
-
-  els.filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.filter = btn.dataset.filter;
-      soundFX.playSoftClick();
-      els.filterBtns.forEach(b => {
-        const active = b === btn;
-        b.classList.toggle('bg-burgundy', active);
-        b.classList.toggle('text-cream', active);
-        b.classList.toggle('border-burgundy', active);
-        b.classList.toggle('ui-soft', !active);
-        b.classList.toggle('ui-muted', !active);
-      });
+    if (userRole === 'viviiii' && wasUnfolded && closingLetter?.meta?.burnAfterRead) {
+      state.letters = state.letters.filter(l => l.id !== closingId);
+      renderSummary();
       renderLettersGrid(true);
-    });
+      triggerScreenFlash();
+      soundFX.playKissSmooch();
+      els.burnKissOverlay.classList.remove('hidden');
+      setTimeout(() => els.burnKissOverlay.classList.add('hidden'), 1750);
+      deleteLetter(closingId).catch(() => {});
+    }
+  }
+
+  els.filterBtns.forEach(btn => btn.addEventListener('click', () => {
+    state.filter = btn.dataset.filter;
+    soundFX.playSoftClick();
+    renderFilterButtons();
+    renderLettersGrid(true);
+  }));
+
+  els.breakSealBtn.addEventListener('click', () => {
+    const letter = state.letters.find(l => l.id === state.activeLetterId);
+    if (!letter || isLetterTimeLocked(letter, userRole)) return;
+    soundFX.playWaxPop();
+    els.breakSealBtn.classList.add('animate-seal-break');
+    setTimeout(async () => {
+      els.breakSealBtn.classList.remove('animate-seal-break');
+      letter.isRead = true;
+      showUnfoldedStage(letter);
+      renderSummary();
+      renderLettersGrid(true);
+      mrLoafReact('seal-broken');
+      try { await updateLetter(letter.id, { isRead: true }); } catch (_) {}
+    }, 420);
   });
 
-  els.breakSealBtn.addEventListener('click', async () => {
+  els.readerKissBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setKissMode(!state.kissMode);
+  });
+
+  els.readerInnerFrame.addEventListener('click', async (e) => {
+    if (!state.kissMode) return;
+    if (e.target.closest('button, input, form, a, canvas, #reader-whisper-box')) return;
     const letter = state.letters.find(l => l.id === state.activeLetterId);
     if (!letter) return;
-    soundFX.playWaxPop();
-    setTimeout(() => soundFX.playPaperRustle(), 110);
-    spawnRomanticBurst(els.breakSealBtn, ['♥', '💋'], 10);
 
-    letter.isRead = true;
-    showUnfoldedLetter(letter);
-    renderSummary();
+    const rect = els.readerInnerFrame.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10;
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10;
+    const rot = Math.round(Math.random() * 34 - 17);
+
+    const kisses = Array.isArray(letter.meta?.kisses) ? [...letter.meta.kisses] : [];
+    const myCount = kisses.filter(k => (userRole === 'bittu' ? k.by === 'bittu' : k.by !== 'bittu')).length;
+    if (myCount >= 25) {
+      const idx = kisses.findIndex(k => (userRole === 'bittu' ? k.by === 'bittu' : k.by !== 'bittu'));
+      if (idx !== -1) kisses.splice(idx, 1);
+    }
+    kisses.push({ by: userRole, x, y, rot, ts: Date.now() });
+    letter.meta = { ...(letter.meta || {}), kisses };
+
+    soundFX.playKissSmooch();
+    if (navigator.vibrate) navigator.vibrate(45);
+    spawnFloatingEmoji('💋', null, { x: e.clientX, y: e.clientY });
+    renderLetterKisses(letter);
     renderLettersGrid(true);
-    try { await updateLetter(letter.id, { isRead: true }); } catch (_) {}
+    try { await updateLetter(letter.id, { kisses }); } catch (_) {}
   });
+
+  els.scratchCanvas.addEventListener('pointerdown', (e) => {
+    scratchState.drawing = true;
+    els.scratchCanvas.setPointerCapture?.(e.pointerId);
+    scratchAt(e.clientX, e.clientY);
+  });
+  els.scratchCanvas.addEventListener('pointermove', (e) => {
+    if (!scratchState.drawing) return;
+    scratchAt(e.clientX, e.clientY);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => {
+    els.scratchCanvas.addEventListener(ev, () => { scratchState.drawing = false; });
+  });
+
+  let whisperHoldRaf = null;
+  let whisperHoldStart = 0;
+  function startWhisperHold(e) {
+    if (e.cancelable) e.preventDefault();
+    cancelAnimationFrame(whisperHoldRaf);
+    whisperHoldStart = performance.now();
+    soundFX.playHeartbeat();
+    els.whisperHintLabel.textContent = 'Keep holding...';
+    const step = (now) => {
+      const pct = Math.min(100, ((now - whisperHoldStart) / 1050) * 100);
+      els.whisperProgress.style.width = `${pct}%`;
+      if (pct >= 100) {
+        els.readerWhisperBox.classList.add('whisper-revealed');
+        els.whisperHintLabel.textContent = 'Revealed';
+        soundFX.playSparkle();
+        return;
+      }
+      whisperHoldRaf = requestAnimationFrame(step);
+    };
+    whisperHoldRaf = requestAnimationFrame(step);
+  }
+  function endWhisperHold() {
+    cancelAnimationFrame(whisperHoldRaf);
+    els.readerWhisperBox.classList.remove('whisper-revealed');
+    els.whisperProgress.style.width = '0%';
+    els.whisperHintLabel.textContent = 'Hold to read';
+  }
+  els.readerWhisperBox.addEventListener('mousedown', startWhisperHold);
+  els.readerWhisperBox.addEventListener('touchstart', startWhisperHold, { passive: false });
+  ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => els.readerWhisperBox.addEventListener(ev, endWhisperHold));
 
   els.readerFavBtn.addEventListener('click', async () => {
     if (userRole !== 'viviiii') return;
     const letter = state.letters.find(l => l.id === state.activeLetterId);
     if (!letter) return;
     letter.isFavorite = !letter.isFavorite;
-    if (letter.isFavorite) {
-      soundFX.playSparkle();
-      spawnRomanticBurst(els.readerFavBtn, ['♥'], 6);
-    } else {
-      soundFX.playSoftClick();
-    }
     updateReaderDynamicUI(letter);
     renderLettersGrid(true);
+    if (letter.isFavorite) spawnFloatingEmoji('♥', els.readerFavBtn);
     try { await updateLetter(letter.id, { isFavorite: letter.isFavorite }); } catch (_) {}
   });
 
@@ -626,72 +729,67 @@ export function initLettersView({ userRole }) {
     const letter = state.letters.find(l => l.id === state.activeLetterId);
     if (!letter) return;
     letter.meta = { ...(letter.meta || {}), couponClaimed: true };
-    soundFX.playKissSmooch();
-    triggerScreenFlash('rgba(143, 22, 43, 0.24)');
-    spawnRomanticBurst(els.claimCouponBtn, ['💋', '♥'], 10);
+    soundFX.playSparkle();
     updateReaderDynamicUI(letter);
     renderLettersGrid(true);
     showToast('Claimed');
+    mrLoafReact('coupon-claimed');
     try { await updateLetter(letter.id, { couponClaimed: true }); } catch (_) {}
   });
 
-  els.reactionBtns.forEach(btn => {
-    btn.addEventListener('click', async () => {
-      if (userRole !== 'viviiii') return;
-      const letter = state.letters.find(l => l.id === state.activeLetterId);
-      if (!letter) return;
-      const emoji = btn.dataset.emoji;
-      letter.reactions = { ...(letter.reactions || {}), [emoji]: Number(letter.reactions?.[emoji] || 0) + 1 };
-      soundFX.playSparkle();
-      spawnFloatingEmoji(emoji, btn);
-      updateReaderDynamicUI(letter);
-      try { await updateLetter(letter.id, { reactions: letter.reactions }); } catch (_) {}
-    });
-  });
+  els.reactionBtns.forEach(btn => btn.addEventListener('click', async () => {
+    if (userRole !== 'viviiii') return;
+    const letter = state.letters.find(l => l.id === state.activeLetterId);
+    if (!letter) return;
+    const em = btn.dataset.emoji;
+    letter.reactions = letter.reactions || { '💋': 0, '🥰': 0, '🥹': 0, '❤️‍🔥': 0, '🌹': 0 };
+    letter.reactions[em] = (letter.reactions[em] || 0) + 1;
+    spawnFloatingEmoji(em, btn);
+    updateReaderDynamicUI(letter);
+    renderLettersGrid(true);
+    try { await updateLetter(letter.id, { reactions: letter.reactions }); } catch (_) {}
+  }));
 
-  els.whisperHoldBox.addEventListener('mousedown', startWhisperHold);
-  els.whisperHoldBox.addEventListener('touchstart', startWhisperHold, { passive: false });
-  ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(evt => {
-    els.whisperHoldBox.addEventListener(evt, endWhisperHold);
+  els.psEditBtn.addEventListener('click', () => {
+    if (userRole !== 'viviiii') return;
+    const letter = state.letters.find(l => l.id === state.activeLetterId);
+    if (!letter?.ps) return;
+    els.replyInput.value = letter.ps;
+    els.replyInput.focus();
   });
 
   els.replyInput.addEventListener('input', () => {
     if (userRole !== 'viviiii') return;
-    setCurrentActivity('typing_ps');
+    setCurrentActivity('replying');
     clearTimeout(psTypingTimer);
     psTypingTimer = setTimeout(() => {
       if (state.activeLetterId) setCurrentActivity('reading');
     }, 4000);
   });
 
-  els.psEditBtn.addEventListener('click', () => {
-    if (userRole !== 'viviiii') return;
-    const letter = state.letters.find(l => l.id === state.activeLetterId);
-    if (!letter) return;
-    els.replyInput.value = letter.ps || '';
-    els.replyInput.focus();
-  });
-
   els.replyForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (userRole !== 'viviiii') return;
+    if (userRole !== 'viviiii' || state.isSavingPS) return;
     const letter = state.letters.find(l => l.id === state.activeLetterId);
     const text = els.replyInput.value.trim();
-    if (!letter || !text || state.isSavingPS) return;
+    if (!letter || !text) return;
 
     state.isSavingPS = true;
     els.replySubmitBtn.disabled = true;
+    const prevPs = letter.ps;
     letter.ps = text;
     els.replyInput.value = '';
-    soundFX.playKissSmooch();
-    spawnFloatingEmoji('♥', els.replySubmitBtn);
     updateReaderDynamicUI(letter);
     renderLettersGrid(true);
 
     try {
       await updateLetter(letter.id, { ps: text });
-      showToast('Saved');
+      soundFX.playSparkle();
+      showToast('P.S. saved');
     } catch (_) {
+      letter.ps = prevPs;
+      els.replyInput.value = text;
+      updateReaderDynamicUI(letter);
       showToast('Could not save');
     } finally {
       state.isSavingPS = false;
@@ -699,74 +797,41 @@ export function initLettersView({ userRole }) {
     }
   });
 
-  els.closeSealedBtn.addEventListener('click', closeReaderModal);
-  els.closeReaderBtn.addEventListener('click', closeReaderModal);
-  els.readerBackdrop.addEventListener('click', closeReaderModal);
-
-  els.readerKissModeBtn.addEventListener('click', () => {
-    soundFX.playSoftClick();
-    setKissMode(!state.kissMode);
-  });
-  els.kissModeDoneBtn.addEventListener('click', () => setKissMode(false));
-
-  els.readerInnerFrame.addEventListener('click', async (e) => {
-    if (!state.kissMode) return;
-    if (e.target.closest('button, input, textarea, form, canvas, #whisper-hold-box')) return;
-    const letter = state.letters.find(l => l.id === state.activeLetterId);
-    if (!letter) return;
-
-    const rect = els.readerInnerFrame.getBoundingClientRect();
-    const x = Math.max(6, Math.min(94, ((e.clientX - rect.left) / rect.width) * 100));
-    const y = Math.max(6, Math.min(94, ((e.clientY - rect.top) / rect.height) * 100));
-    const rot = Math.round((Math.random() - 0.5) * 34);
-
-    const kisses = Array.isArray(letter.meta?.kisses) ? [...letter.meta.kisses] : [];
-    const myKissesCount = kisses.filter(k => (userRole === 'bittu' ? k.by === 'bittu' : k.by !== 'bittu')).length;
-    if (myKissesCount >= 25) {
-      const firstIdx = kisses.findIndex(k => (userRole === 'bittu' ? k.by === 'bittu' : k.by !== 'bittu'));
-      if (firstIdx !== -1) kisses.splice(firstIdx, 1);
-    }
-    kisses.push({ x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), rot, by: userRole });
-    letter.meta = { ...(letter.meta || {}), kisses };
-
-    soundFX.playKissSmooch();
-    if (navigator.vibrate) navigator.vibrate(35);
-    spawnFloatingEmoji('💋', null);
-    renderLetterKisses(letter, true);
-    renderLettersGrid(true);
-    try { await updateLetter(letter.id, { kisses }); } catch (_) {}
-  });
-
   els.readerDeleteBtn.addEventListener('click', async () => {
     if (userRole !== 'bittu') return;
     const letter = state.letters.find(l => l.id === state.activeLetterId);
     if (!letter) return;
-
     if (!state.deleteArmed) {
       state.deleteArmed = true;
       els.readerDeleteLabel.classList.remove('hidden');
-      els.readerDeleteBtn.classList.add('bg-burgundy', 'text-cream', 'border-burgundy');
+      els.readerDeleteBtn.classList.add('bg-burgundy', 'text-cream');
       return;
     }
-
     const idToDelete = letter.id;
     try {
       await deleteLetter(idToDelete);
       state.letters = state.letters.filter(l => l.id !== idToDelete);
-      finalizeCloseReaderModal();
+      closeReaderModal();
       renderSummary();
       renderLettersGrid(true);
       showToast('Deleted');
     } catch (_) {
       showToast('Could not delete');
+      resetDeleteConfirm();
     }
   });
+
+  els.closeSealedBtn.addEventListener('click', closeReaderModal);
+  els.closeReaderBtn.addEventListener('click', closeReaderModal);
+  els.readerBackdrop.addEventListener('click', closeReaderModal);
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !els.readerModal.classList.contains('hidden')) {
       closeReaderModal();
     }
   });
+
+  renderFilterButtons();
 
   function applyState(data) {
     if (state.isSavingPS) return;

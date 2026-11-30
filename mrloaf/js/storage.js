@@ -6,8 +6,16 @@ import {
   encryptJsonEnvelope,
   encryptValue,
 } from './crypto.js';
+import {
+  deleteCachedLetters,
+  getAllCachedLetters,
+  getCacheMeta,
+  putCachedLetters,
+  setCacheMeta,
+} from './cache.js';
 
 const LETTERS_ENDPOINT = `${SUPABASE_URL}/rest/v1/letters`;
+const LOCAL_DRAFT_KEY = 'mr_loaf_write_draft_v1';
 
 function supabaseHeaders(extra = {}) {
   return {
@@ -96,18 +104,33 @@ async function upsertSystemRow(id, payloadObj) {
   });
 }
 
-export async function fetchVaultState(roleOverride = null) {
+async function bumpLettersRevision(changedId = null) {
+  const rev = Date.now();
+  await setCacheMeta('letters_rev', rev);
+  return upsertSystemRow('__letters_meta', { rev, changedId }).catch(() => {});
+}
+
+// Fast poll: fetches ONLY chat, partner presence, pulse, and letters revision (zero letters/photos)
+export async function fetchLiveState(roleOverride = null) {
   const role = roleOverride || getStoredRole();
   const partnerRole = role === 'bittu' ? 'viviiii' : 'bittu';
-  const rows = await sbFetch(`${LETTERS_ENDPOINT}?select=*&order=created_at.asc`, {
-    method: 'GET',
-  });
+  const ids = [
+    '__chat_messages',
+    `__presence_${partnerRole}`,
+    '__pulse_signal',
+    '__letters_meta',
+  ];
+
+  const rows = await sbFetch(
+    `${LETTERS_ENDPOINT}?id=in.(${ids.join(',')})&select=id,reply`,
+    { method: 'GET' }
+  );
 
   const list = Array.isArray(rows) ? rows : [];
   let chat = { messages: [], deletedIds: [] };
   let partnerPresence = null;
   let pulse = null;
-  const letterRows = [];
+  let lettersMeta = null;
 
   for (const row of list) {
     if (!row?.id) continue;
@@ -123,13 +146,109 @@ export async function fetchVaultState(roleOverride = null) {
       partnerPresence = await decryptJsonEnvelope(row.reply);
     } else if (row.id === '__pulse_signal') {
       pulse = await decryptJsonEnvelope(row.reply);
-    } else if (!String(row.id).startsWith('__')) {
-      letterRows.push(row);
+    } else if (row.id === '__letters_meta') {
+      lettersMeta = await decryptJsonEnvelope(row.reply);
     }
   }
 
-  const letters = await Promise.all(letterRows.map(decodeLetterRow));
-  return { letters, chat, partnerPresence, pulse };
+  return { chat, partnerPresence, pulse, lettersMeta };
+}
+
+export async function getCachedLettersLocal() {
+  const list = await getAllCachedLetters();
+  return list.sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+}
+
+// Lightweight incremental sync: checks tiny letter index (no body/photos) and downloads ONLY new or changed letters
+export async function syncLettersIncremental(forceChangedIds = []) {
+  const cachedList = await getAllCachedLetters();
+  const cachedMap = new Map(cachedList.map(l => [l.id, l]));
+
+  const indexRows = await sbFetch(
+    `${LETTERS_ENDPOINT}?created_at=gt.0&select=id,created_at,is_read,is_favorite,reactions&order=created_at.asc`,
+    { method: 'GET' }
+  );
+
+  const remoteIndex = (Array.isArray(indexRows) ? indexRows : []).filter(
+    r => r?.id && !String(r.id).startsWith('__')
+  );
+  const remoteIds = new Set(remoteIndex.map(r => r.id));
+  const forceSet = new Set((forceChangedIds || []).filter(Boolean));
+
+  const missingOrForced = [];
+  const metaPatched = [];
+
+  for (const row of remoteIndex) {
+    const cached = cachedMap.get(row.id);
+    if (!cached || forceSet.has(row.id)) {
+      missingOrForced.push(row.id);
+    } else {
+      const nextRead = Boolean(row.is_read);
+      const nextFav = Boolean(row.is_favorite);
+      const nextRx = row.reactions && typeof row.reactions === 'object' ? row.reactions : {};
+      if (
+        cached.isRead !== nextRead ||
+        cached.isFavorite !== nextFav ||
+        JSON.stringify(cached.reactions || {}) !== JSON.stringify(nextRx)
+      ) {
+        const updated = { ...cached, isRead: nextRead, isFavorite: nextFav, reactions: nextRx };
+        cachedMap.set(row.id, updated);
+        metaPatched.push(updated);
+      }
+    }
+  }
+
+  const deletedIds = [...cachedMap.keys()].filter(id => !remoteIds.has(id));
+  if (deletedIds.length) {
+    deletedIds.forEach(id => cachedMap.delete(id));
+    await deleteCachedLetters(deletedIds);
+  }
+
+  if (metaPatched.length) {
+    await putCachedLetters(metaPatched);
+  }
+
+  if (missingOrForced.length) {
+    const chunkSize = 15;
+    const fetched = [];
+    for (let i = 0; i < missingOrForced.length; i += chunkSize) {
+      const slice = missingOrForced.slice(i, i + chunkSize).map(id => encodeURIComponent(id));
+      const fullRows = await sbFetch(
+        `${LETTERS_ENDPOINT}?id=in.(${slice.join(',')})&select=*`,
+        { method: 'GET' }
+      );
+      if (Array.isArray(fullRows)) {
+        const decoded = await Promise.all(fullRows.map(decodeLetterRow));
+        fetched.push(...decoded);
+      }
+    }
+    if (fetched.length) {
+      fetched.forEach(l => cachedMap.set(l.id, l));
+      await putCachedLetters(fetched);
+    }
+  }
+
+  return [...cachedMap.values()].sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+}
+
+export async function refreshSingleLetter(id) {
+  const rows = await sbFetch(
+    `${LETTERS_ENDPOINT}?id=eq.${encodeURIComponent(id)}&select=*`,
+    { method: 'GET' }
+  );
+  const row = Array.isArray(rows) ? rows[0] : null;
+  if (!row) return null;
+  const decoded = await decodeLetterRow(row);
+  await putCachedLetters([decoded]);
+  return decoded;
+}
+
+export async function getLastLocalLettersRev() {
+  return Number((await getCacheMeta('letters_rev')) || 0);
+}
+
+export async function setLastLocalLettersRev(rev) {
+  return setCacheMeta('letters_rev', Number(rev || 0));
 }
 
 export async function insertLetter(letter) {
@@ -155,15 +274,25 @@ export async function insertLetter(letter) {
     closing,
     is_read: Boolean(letter.isRead),
     is_favorite: Boolean(letter.isFavorite),
-    reactions: letter.reactions || { '💋': 0, '🥰': 0, '🥹': 0 },
+    reactions: letter.reactions || { '💋': 0, '🥰': 0, '🥹': 0, '❤️‍🔥': 0, '🌹': 0 },
     reply,
   };
 
-  return sbFetch(LETTERS_ENDPOINT, {
+  const res = await sbFetch(LETTERS_ENDPOINT, {
     method: 'POST',
     headers: { Prefer: 'return=representation' },
     body: JSON.stringify(row),
   });
+
+  await putCachedLetters([{
+    ...letter,
+    isRead: Boolean(letter.isRead),
+    isFavorite: Boolean(letter.isFavorite),
+    reactions: row.reactions,
+    ps: '',
+  }]);
+  await bumpLettersRevision(letter.id);
+  return res;
 }
 
 export async function updateLetter(id, patch) {
@@ -199,17 +328,38 @@ export async function updateLetter(id, patch) {
 
   if (Object.keys(updateBody).length === 0) return null;
 
-  return sbFetch(`${LETTERS_ENDPOINT}?id=eq.${encodeURIComponent(id)}`, {
+  const res = await sbFetch(`${LETTERS_ENDPOINT}?id=eq.${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: { Prefer: 'return=representation' },
     body: JSON.stringify(updateBody),
   });
+
+  const cachedList = await getAllCachedLetters();
+  const existing = cachedList.find(l => l.id === id);
+  if (existing) {
+    const updated = { ...existing };
+    if (patch.isRead !== undefined) updated.isRead = Boolean(patch.isRead);
+    if (patch.isFavorite !== undefined) updated.isFavorite = Boolean(patch.isFavorite);
+    if (patch.reactions !== undefined) updated.reactions = patch.reactions;
+    if (patch.ps !== undefined) updated.ps = patch.ps;
+    if (patch.couponClaimed) updated.meta = { ...(updated.meta || {}), couponClaimed: true };
+    if (patch.kisses !== undefined) updated.meta = { ...(updated.meta || {}), kisses: patch.kisses };
+    await putCachedLetters([updated]);
+  }
+
+  if (patch.ps !== undefined || patch.couponClaimed !== undefined || patch.kisses !== undefined) {
+    await bumpLettersRevision(id);
+  }
+  return res;
 }
 
 export async function deleteLetter(id) {
-  return sbFetch(`${LETTERS_ENDPOINT}?id=eq.${encodeURIComponent(id)}`, {
+  const res = await sbFetch(`${LETTERS_ENDPOINT}?id=eq.${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
+  await deleteCachedLetters([id]);
+  await bumpLettersRevision(id);
+  return res;
 }
 
 export async function syncChat({ messages = [], deleteIds = [] }) {
@@ -279,4 +429,44 @@ export function sendHeartbeatPulse(type, whisper = '') {
     sentAt: Date.now(),
   };
   return upsertSystemRow('__pulse_signal', pulse);
+}
+
+// Unsent Write Drafts (local + synced to Supabase __draft_bittu)
+export function getLocalWriteDraft() {
+  try {
+    const raw = localStorage.getItem(LOCAL_DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export function saveLocalWriteDraft(draft) {
+  try {
+    if (!draft) localStorage.removeItem(LOCAL_DRAFT_KEY);
+    else localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify(draft));
+  } catch (_) {}
+}
+
+export async function syncRemoteWriteDraft(draft) {
+  const clean = draft
+    ? { ...draft, updatedAt: Date.now() }
+    : { cleared: true, updatedAt: Date.now() };
+  return upsertSystemRow('__draft_bittu', clean).catch(() => {});
+}
+
+export async function loadRemoteWriteDraft() {
+  try {
+    const rows = await sbFetch(
+      `${LETTERS_ENDPOINT}?id=eq.__draft_bittu&select=id,reply`,
+      { method: 'GET' }
+    );
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row) return null;
+    const parsed = await decryptJsonEnvelope(row.reply);
+    if (!parsed || parsed.cleared) return null;
+    return parsed;
+  } catch (_) {
+    return null;
+  }
 }

@@ -2,74 +2,96 @@ import { logout } from './auth.js';
 
 const DECOY_STORAGE_KEY = 'daily_notes_student_v1';
 const DEFAULT_NOTES = [
-  { id: 'n1', text: 'Print Unit 3 notes before 2nd hour', tag: 'Classes', done: false },
-  { id: 'n2', text: 'Finish remaining 4 slides for group PPT', tag: 'Assignments', done: false },
-  { id: 'n3', text: 'Check internals syllabus from class group', tag: 'Classes', done: true },
-  { id: 'n4', text: 'Return library book before Friday', tag: 'To-Do', done: false },
-  { id: 'n5', text: 'Clear phone storage + backup screenshots', tag: 'Random', done: false },
-  { id: 'n6', text: 'Buy black gel pens and sticky notes', tag: 'To-Do', done: true },
+  { id: 'dn_1', title: 'Print Unit 3 notes', body: 'Pages 14-38 before Friday lab.', tag: 'Classes', date: 'Today', done: false },
+  { id: 'dn_2', title: 'Group PPT slides', body: 'Finish conclusion slide and references.', tag: 'Assignments', date: 'Today', done: false },
+  { id: 'dn_3', title: 'Internals syllabus check', body: 'Confirm if Chapter 4 diagrams are included.', tag: 'Classes', date: 'Yesterday', done: false },
+  { id: 'dn_4', title: 'Return library book', body: 'Due this week. Keep ID card in bag.', tag: 'To-Do', date: 'Yesterday', done: true },
 ];
 
 function escapeHtml(str = '') {
   return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
-let notes = [];
-try {
-  const saved = localStorage.getItem(DECOY_STORAGE_KEY);
-  notes = saved ? JSON.parse(saved) : [...DEFAULT_NOTES];
-} catch (_) {
-  notes = [...DEFAULT_NOTES];
+function loadNotes() {
+  try {
+    const raw = localStorage.getItem(DECOY_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (_) {}
+  return [...DEFAULT_NOTES];
 }
 
-const listEl = document.getElementById('decoy-notes-list');
+function saveNotes(list) {
+  try { localStorage.setItem(DECOY_STORAGE_KEY, JSON.stringify(list)); } catch (_) {}
+}
+
+const dateEl = document.getElementById('decoy-date-label');
+const gridEl = document.getElementById('decoy-notes-grid');
 const formEl = document.getElementById('decoy-note-form');
-const inputEl = document.getElementById('decoy-note-input');
+const titleEl = document.getElementById('decoy-note-title');
+const bodyEl = document.getElementById('decoy-note-body');
 const tagEl = document.getElementById('decoy-note-tag');
 const lockBtn = document.getElementById('decoy-lock-btn');
 
-function saveNotes() {
-  try { localStorage.setItem(DECOY_STORAGE_KEY, JSON.stringify(notes)); } catch (_) {}
+if (dateEl) {
+  dateEl.textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 function renderNotes() {
-  listEl.innerHTML = '';
+  const notes = loadNotes();
+  gridEl.innerHTML = '';
+  if (!notes.length) {
+    gridEl.innerHTML = '<p class="col-span-full text-center text-xs text-stone-400 py-8">No notes yet.</p>';
+    return;
+  }
   notes.forEach(note => {
-    const row = document.createElement('div');
-    row.className = 'bg-white rounded-2xl border border-gray-200 px-4 py-3 flex items-center justify-between gap-3 shadow-sm';
-    row.innerHTML = `
-      <label class="flex items-center gap-3 flex-1 cursor-pointer">
-        <input type="checkbox" ${note.done ? 'checked' : ''} class="w-4 h-4 accent-gray-800 rounded" />
-        <div class="min-w-0">
-          <p class="text-sm ${note.done ? 'line-through text-gray-400' : 'text-gray-800'} break-words">${escapeHtml(note.text)}</p>
-          <span class="inline-block mt-0.5 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-gray-100 text-gray-600">${escapeHtml(note.tag)}</span>
+    const textTitle = note.title || note.text || 'Note';
+    const textBody = note.body || '';
+    const card = document.createElement('div');
+    card.className = `bg-white border border-stone-200 rounded-2xl p-3.5 shadow-sm flex flex-col justify-between gap-2.5 ${note.done ? 'opacity-65' : ''}`;
+    card.innerHTML = `
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 text-[10px] font-semibold uppercase">${escapeHtml(note.tag || 'General')}</span>
+          <span class="text-[10px] text-stone-400">${escapeHtml(note.date || '')}</span>
         </div>
-      </label>
-      <button type="button" class="decoy-del-btn text-gray-400 hover:text-red-500 p-1">
-        <span class="material-symbols-rounded text-[18px]">delete</span>
-      </button>
+        <h3 class="text-sm font-bold text-stone-800 mb-1 ${note.done ? 'line-through' : ''}">${escapeHtml(textTitle)}</h3>
+        ${textBody ? `<p class="text-xs text-stone-600 whitespace-pre-wrap leading-5">${escapeHtml(textBody)}</p>` : ''}
+      </div>
+      <div class="pt-2 border-t border-stone-100 flex items-center justify-between">
+        <button type="button" data-action="toggle" class="text-[11px] font-medium text-stone-500 hover:text-stone-800 flex items-center gap-1">
+          <span class="material-symbols-rounded text-[15px]">${note.done ? 'check_box' : 'check_box_outline_blank'}</span>
+          <span>${note.done ? 'Done' : 'Mark done'}</span>
+        </button>
+        <button type="button" data-action="delete" class="text-stone-400 hover:text-red-600">
+          <span class="material-symbols-rounded text-[15px]">delete</span>
+        </button>
+      </div>
     `;
-    row.querySelector('input').addEventListener('change', (e) => {
-      note.done = e.target.checked;
-      saveNotes();
+    card.querySelector('[data-action="toggle"]').addEventListener('click', () => {
+      saveNotes(loadNotes().map(n => n.id === note.id ? { ...n, done: !n.done } : n));
       renderNotes();
     });
-    row.querySelector('.decoy-del-btn').addEventListener('click', () => {
-      notes = notes.filter(n => n.id !== note.id);
-      saveNotes();
+    card.querySelector('[data-action="delete"]').addEventListener('click', () => {
+      saveNotes(loadNotes().filter(n => n.id !== note.id));
       renderNotes();
     });
-    listEl.appendChild(row);
+    gridEl.appendChild(card);
   });
 }
 
 formEl.addEventListener('submit', (e) => {
   e.preventDefault();
-  const text = inputEl.value.trim();
-  if (!text) return;
-  notes.unshift({ id: `n-${Date.now()}`, text, tag: tagEl.value, done: false });
-  inputEl.value = '';
-  saveNotes();
+  const title = titleEl.value.trim();
+  const body = bodyEl.value.trim();
+  if (!title || !body) return;
+  const list = loadNotes();
+  list.unshift({ id: `dn_${Date.now()}`, title, body, tag: tagEl.value, date: 'Today', done: false });
+  saveNotes(list);
+  titleEl.value = '';
+  bodyEl.value = '';
   renderNotes();
 });
 

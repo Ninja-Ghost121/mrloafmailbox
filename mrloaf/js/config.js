@@ -1,149 +1,175 @@
 export const SUPABASE_URL = 'https://hplfrlmcfsulqzmqznva.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_Mmlo2T8NgK4Jkw4quzk4CA_7n6YDSK7';
 
-export const PREF_DAYLIGHT_KEY = 'mr_loaf_daylight_v1';
+export const PREF_AFTER_DARK_KEY = 'mailbox_after_dark';
 export const PREF_SOUND_KEY = 'mr_loaf_sound_v1';
-export const PREF_CHAT_THEME_KEY = 'mr_loaf_chat_theme_v1';
+export const PREF_CHAT_WALL_KEY = 'mr_loaf_chat_wall_v1';
 export const SESSION_STORAGE_KEY = 'mr_loaf_session_v1';
 
-export const CHAT_THEMES = ['chat-wall-velvet', 'chat-wall-bordeaux', 'chat-wall-midnight'];
-export const CHAT_THEME_NAMES = ['Dark', 'Wine', 'Night'];
+export const CHAT_WALLS = [
+  { id: 'blush',    label: 'Blush',    cls: 'chat-wall-blush',    dark: false },
+  { id: 'velvet',   label: 'Velvet',   cls: 'chat-wall-velvet',   dark: true },
+  { id: 'midnight', label: 'Midnight', cls: 'chat-wall-midnight', dark: true },
+];
 export const CHAT_REACTIONS = ['💋', '🔥', '❤️‍🔥', '🫦', '🥹', '🥰'];
 
 export const PAPER_THEMES = {
-  parchment:  { label: 'Parchment', swatch: '#F2DEC0', classes: 'bg-[#F2DEC0] text-[#382319]', dark: false },
-  blush:      { label: 'Blush', swatch: '#F7C9D4', classes: 'bg-[#F7C9D4] text-[#4A1424]', dark: false },
-  ivory:      { label: 'Ivory', swatch: '#FAF0DF', classes: 'bg-[#FAF0DF] text-[#332520]', dark: false },
-  peach:      { label: 'Peach', swatch: '#FAD0B4', classes: 'bg-[#FAD0B4] text-[#4D2014]', dark: false },
-  lavender:   { label: 'Lilac', swatch: '#DFCCF2', classes: 'bg-[#DFCCF2] text-[#31194A]', dark: false },
-  sage:       { label: 'Sage', swatch: '#C9DFCC', classes: 'bg-[#C9DFCC] text-[#1D3826]', dark: false },
-  sky:        { label: 'Slate', swatch: '#C9DFF5', classes: 'bg-[#C9DFF5] text-[#1A2E47]', dark: false },
-  terracotta: { label: 'Clay', swatch: '#E8B3A0', classes: 'bg-[#E8B3A0] text-[#451C15]', dark: false },
-  crimson:    { label: 'Crimson', swatch: '#6B1226', classes: 'bg-[#6B1226] text-[#FFE8EE]', dark: true },
-  wine:       { label: 'Bordeaux', swatch: '#3B1520', classes: 'bg-[#3B1520] text-[#FCEBF0]', dark: true },
-  espresso:   { label: 'Espresso', swatch: '#2E1E1A', classes: 'bg-[#2E1E1A] text-[#F8E8DA]', dark: true },
-  midnight:   { label: 'Midnight', swatch: '#161B33', classes: 'bg-[#161B33] text-[#F0EEFA]', dark: true },
+  parchment:  { label: 'Parchment',    swatch: '#F5E6CE', bg: 'bg-[#F5E6CE]', text: 'text-[#312118]', border: 'border-[#C9A25B]/60', dark: false },
+  blush:      { label: 'Blush Rose',   swatch: '#FAD4DC', bg: 'bg-[#FAD4DC]', text: 'text-[#441724]', border: 'border-rose-400/60', dark: false },
+  ivory:      { label: 'Warm Cream',   swatch: '#FFF1D6', bg: 'bg-[#FFF1D6]', text: 'text-[#312420]', border: 'border-amber-300/70', dark: false },
+  sunset:     { label: 'Sunset Peach', swatch: '#FCD7BE', bg: 'bg-[#FCD7BE]', text: 'text-[#4A2218]', border: 'border-orange-300/70', dark: false },
+  lavender:   { label: 'Lilac Mist',   swatch: '#E9D8F7', bg: 'bg-[#E9D8F7]', text: 'text-[#341E4A]', border: 'border-purple-300/70', dark: false },
+  sage:       { label: 'Garden Sage',  swatch: '#D7EBD8', bg: 'bg-[#D7EBD8]', text: 'text-[#1F3826]', border: 'border-emerald-300/70', dark: false },
+  sky:        { label: 'Powder Blue',  swatch: '#D6E7F5', bg: 'bg-[#D6E7F5]', text: 'text-[#1C2F47]', border: 'border-sky-300/70', dark: false },
+  terracotta: { label: 'Terracotta',   swatch: '#F0C6B4', bg: 'bg-[#F0C6B4]', text: 'text-[#4A1F18]', border: 'border-orange-400/50', dark: false },
+  mauve:      { label: 'Dusty Mauve',  swatch: '#E8CED7', bg: 'bg-[#E8CED7]', text: 'text-[#3F1929]', border: 'border-pink-300/60', dark: false },
+  velvet:     { label: 'Velvet Ruby',  swatch: '#421422', bg: 'bg-[#421422]', text: 'text-[#FCECEF]', border: 'border-rose-300/35', dark: true },
+  mocha:      { label: 'Dark Mocha',   swatch: '#2E1E19', bg: 'bg-[#2E1E19]', text: 'text-[#F8EAE0]', border: 'border-amber-300/30', dark: true },
+  midnight:   { label: 'Starry Night', swatch: '#171C30', bg: 'bg-[#171C30]', text: 'text-[#F5EFE6]', border: 'border-indigo-300/30', dark: true },
 };
 
-export const TEXTURE_CLASSES = {
-  linen:      { label: 'Linen', cls: 'tex-linen' },
-  lined:      { label: 'Ruled', cls: 'tex-lined' },
-  rose:       { label: 'Petal', cls: 'tex-rose' },
-  vintage:    { label: 'Aged', cls: 'tex-vintage' },
-  starlight:  { label: 'Dusk', cls: 'tex-starlight' },
-  silky:      { label: 'Satin', cls: 'tex-silky' },
-  hearts:     { label: 'Soft', cls: 'tex-hearts' },
-  lace:       { label: 'Border', cls: 'tex-lace' },
-  goldfleck:  { label: 'Gold', cls: 'tex-goldfleck' },
-  watercolor: { label: 'Wash', cls: 'tex-watercolor' },
-  velvet:     { label: 'Weave', cls: 'tex-velvet' },
-  rain:       { label: 'Rain', cls: 'tex-rain' },
+const PAPER_ALIASES = {
+  peach: 'sunset',
+  crimson: 'velvet',
+  wine: 'velvet',
+  espresso: 'mocha',
+};
+
+export const TEXTURE_THEMES = {
+  linen:      { label: 'Linen',        cls: 'tex-linen' },
+  lined:      { label: 'Diary Lined',  cls: 'tex-lined' },
+  petals:     { label: 'Pressed Rose', cls: 'tex-petals' },
+  vintage:    { label: 'Vintage',      cls: 'tex-vintage' },
+  starlight:  { label: 'Starlight',    cls: 'tex-starlight' },
+  silky:      { label: 'Silky',        cls: 'tex-silky' },
+  lace:       { label: 'Lace',         cls: 'tex-lace' },
+  dots:       { label: 'Wax Dots',     cls: 'tex-dots' },
+  watercolor: { label: 'Watercolor',   cls: 'tex-watercolor' },
+  velvet:     { label: 'Velvet',       cls: 'tex-velvet' },
+};
+
+const TEXTURE_ALIASES = {
+  rose: 'petals',
+  hearts: 'dots',
+  goldfleck: 'starlight',
+  rain: 'rain',
 };
 
 export const LETTER_FONTS = {
-  serif:       { label: 'Cormorant', cls: 'lfont-serif' },
-  hand:        { label: 'Handwritten', cls: 'lfont-hand' },
-  script:      { label: 'Script', cls: 'lfont-script' },
-  diary:       { label: 'Journal', cls: 'lfont-diary' },
-  typewriter:  { label: 'Typewriter', cls: 'lfont-typewriter' },
-  parisienne:  { label: 'Parisienne', cls: 'lfont-parisienne' },
-  alex:        { label: 'Brush', cls: 'lfont-alex' },
-  vibes:       { label: 'Calligraphy', cls: 'lfont-vibes' },
-  baskerville: { label: 'Baskerville', cls: 'lfont-baskerville' },
-  poiret:      { label: 'Deco', cls: 'lfont-poiret' },
-  sacramento:  { label: 'Signature', cls: 'lfont-sacramento' },
-  satisfy:     { label: 'Cursive', cls: 'lfont-satisfy' },
-  allura:      { label: 'Flourish', cls: 'lfont-allura' },
-  kalam:       { label: 'Pen', cls: 'lfont-kalam' },
-  cinzel:      { label: 'Engraved', cls: 'lfont-cinzel' },
-  indie:       { label: 'Note', cls: 'lfont-indie' },
+  serif:       { label: 'Serif',        preview: 'font-letter text-sm',       body: 'font-letter text-lg sm:text-xl leading-8',            card: 'font-letter text-sm leading-5' },
+  handwritten: { label: 'Handwritten',  preview: 'font-handwritten text-base', body: 'font-handwritten text-2xl sm:text-[26px] leading-8', card: 'font-handwritten text-lg leading-5' },
+  script:      { label: 'Script',       preview: 'font-script text-base',     body: 'font-script text-2xl sm:text-[27px] leading-9',       card: 'font-script text-lg leading-5' },
+  diary:       { label: 'Diary',        preview: 'font-diary text-xs',        body: 'font-diary text-base sm:text-lg leading-8',           card: 'font-diary text-xs leading-5' },
+  typewriter:  { label: 'Typewriter',   preview: 'font-typewriter text-xs',   body: 'font-typewriter text-[14px] sm:text-[15px] leading-7 tracking-[0.015em]', card: 'font-typewriter text-xs leading-5' },
+  sacramento:  { label: 'Sacramento',   preview: 'font-sacramento text-lg',   body: 'font-sacramento text-3xl sm:text-[34px] leading-9',   card: 'font-sacramento text-2xl leading-6' },
+  satisfy:     { label: 'Satisfy',      preview: 'font-satisfy text-sm',      body: 'font-satisfy text-xl sm:text-2xl leading-9',          card: 'font-satisfy text-base leading-6' },
+  allura:      { label: 'Allura',       preview: 'font-allura text-lg',       body: 'font-allura text-3xl sm:text-[34px] leading-9',       card: 'font-allura text-2xl leading-6' },
+  kalam:       { label: 'Kalam',        preview: 'font-kalam text-xs',        body: 'font-kalam text-base sm:text-lg leading-8',           card: 'font-kalam text-xs leading-5' },
+  cinzel:      { label: 'Cinzel',       preview: 'font-cinzel text-[11px]',   body: 'font-cinzel text-sm sm:text-base leading-8 tracking-wide', card: 'font-cinzel text-xs leading-5' },
+  indie:       { label: 'Indie',        preview: 'font-indie text-sm',        body: 'font-indie text-lg sm:text-xl leading-8',             card: 'font-indie text-sm leading-5' },
+  editorial:   { label: 'Editorial',    preview: 'font-display text-xs',      body: 'font-display text-base sm:text-lg leading-8',         card: 'font-display text-xs leading-5' },
+  poet:        { label: 'Poet',         preview: 'font-poet text-sm',         body: 'font-poet text-lg sm:text-xl leading-8',              card: 'font-poet text-sm leading-5' },
+  parisienne:  { label: 'Parisienne',   preview: 'font-parisienne text-base', body: 'font-parisienne text-2xl sm:text-[28px] leading-9',   card: 'font-parisienne text-lg leading-6' },
+  marck:       { label: 'Marck',        preview: 'font-marck text-base',      body: 'font-marck text-2xl sm:text-[26px] leading-8',        card: 'font-marck text-lg leading-5' },
+  soft:        { label: 'Modern',       preview: 'font-sans text-xs',         body: 'font-sans text-sm sm:text-base leading-7',            card: 'font-sans text-xs leading-5' },
 };
 
-export const LETTER_EFFECTS = {
-  none:        { label: 'None', cls: '' },
-  candlelight: { label: 'Warm Glow', cls: 'effect-candlelight' },
-  shimmer:     { label: 'Shimmer', cls: '' },
-  kiss:        { label: 'Kiss Stamp', cls: '' },
+const FONT_ALIASES = {
+  hand: 'handwritten',
+  baskerville: 'editorial',
+  alex: 'allura',
+  vibes: 'script',
+  poiret: 'soft',
 };
 
 export const SEAL_COLORS = {
-  crimson: 'bg-[#8B1E32]',
-  rose:    'bg-[#B9576E]',
-  peony:   'bg-[#D97A8F]',
-  gold:    'bg-[#B88B44]',
-  plum:    'bg-[#5B2A5E]',
-  forest:  'bg-[#2F5241]',
-  navy:    'bg-[#2B3759]',
+  crimson: { label: 'Crimson',    hex: '#8B1E32', hi: '#B8324B', lo: '#57101E' },
+  rose:    { label: 'Dusty Rose', hex: '#B9576E', hi: '#D6758C', lo: '#7F3145' },
+  peony:   { label: 'Peony',      hex: '#D97A8F', hi: '#F09CB0', lo: '#9C485B' },
+  gold:    { label: 'Gold',       hex: '#B88B44', hi: '#DCB46C', lo: '#7D5B24' },
+  plum:    { label: 'Plum',       hex: '#5B2A5E', hi: '#834587', lo: '#38163A' },
+  forest:  { label: 'Forest',     hex: '#2F5241', hi: '#4A7862', lo: '#1B3327' },
+  navy:    { label: 'Navy',       hex: '#2B3759', hi: '#465887', lo: '#192138' },
 };
 
-export const SEAL_HEX = {
-  crimson: { fill: '#8B1E32', light: '#BC3750', dark: '#59101E' },
-  rose:    { fill: '#B9576E', light: '#DA7B91', dark: '#833245' },
-  peony:   { fill: '#D97A8F', light: '#F2A0B2', dark: '#A24B60' },
-  gold:    { fill: '#B88B44', light: '#DBB46E', dark: '#7E5A21' },
-  plum:    { fill: '#5B2A5E', light: '#834A87', dark: '#38153A' },
-  forest:  { fill: '#2F5241', light: '#4B7862', dark: '#1B3428' },
-  navy:    { fill: '#2B3759', light: '#485988', dark: '#171F36' },
+export const LETTER_EFFECTS = {
+  none:        { label: 'None',           cls: '' },
+  candlelight: { label: '🕯️ Candlelight', cls: 'effect-candlelight' },
+  shimmer:     { label: '✨ Shimmer',     cls: 'effect-shimmer' },
+  roseaura:    { label: '🌹 Rose Aura',   cls: 'effect-roseaura' },
 };
+
+export const MOOD_LIST = [
+  'Thinking of you',
+  'Missing you',
+  'Late night',
+  'Happy',
+  'Random',
+  'Love',
+];
 
 export const PULSE_PRESETS = {
-  heartbeat: { emoji: '💓', title: 'Heartbeat' },
-  kiss:      { emoji: '💋', title: 'Kiss' },
-  pull:      { emoji: '🫂', title: 'Hug' },
-  craving:   { emoji: '🥹', title: 'Miss you' },
-  think:     { emoji: '🌙', title: 'Up late?' },
-  awake:     { emoji: '♥', title: 'Love you' },
+  heartbeat: { emoji: '💓', title: 'Heartbeat',  btn: 'Send Heartbeat 💓' },
+  kiss:      { emoji: '💋', title: 'Kiss',       btn: 'Send Kiss 💋' },
+  pull:      { emoji: '🫂', title: 'Hug',        btn: 'Send Hug 🫂' },
+  craving:   { emoji: '🥹', title: 'Miss you',   btn: 'Send Miss You 🥹' },
+  obsessed:  { emoji: '👀', title: 'Hey',        btn: 'Send Hey 👀' },
+  latenight: { emoji: '🌙', title: 'Up late?',   btn: 'Send Up Late? 🌙' },
+  think:     { emoji: '🌙', title: 'Up late?',   btn: 'Send Up Late? 🌙' },
+  awake:     { emoji: '♥',  title: 'Love you',   btn: 'Send Love You ♥' },
 };
 
-export const ACTIVITY_LABELS = {
-  online:        'Online',
-  inbox:         'In letters',
-  reading_inbox: 'In letters',
-  opening:       'Opening a letter',
-  reading:       'Reading a letter',
-  typing_ps:     'Writing a P.S.',
-  replying:      'Writing a P.S.',
-  desk:          'Composing',
-  writing:       'Writing...',
-  typing:        'Writing...',
-  sent:          'In sent',
-  checking_sent: 'In sent',
-  chat:          'In chat',
-  chat_typing:   'Typing...',
+export const ACTIVITY_META = {
+  online:        { label: 'Online',                icon: 'favorite',          dot: 'bg-emerald-500', ping: 'bg-emerald-400', active: true },
+  inbox:         { label: 'In Mailbox',            icon: 'mail',              dot: 'bg-emerald-500', ping: 'bg-emerald-400', active: true },
+  reading_inbox: { label: 'In Mailbox',            icon: 'mail',              dot: 'bg-emerald-500', ping: 'bg-emerald-400', active: true },
+  sent:          { label: 'In Sent',               icon: 'mark_email_read',   dot: 'bg-emerald-500', ping: 'bg-emerald-400', active: true },
+  checking_sent: { label: 'In Sent',               icon: 'mark_email_read',   dot: 'bg-emerald-500', ping: 'bg-emerald-400', active: true },
+  opening:       { label: 'Opening a letter...',   icon: 'mark_email_unread', dot: 'bg-burgundy',    ping: 'bg-rose-400',    active: true },
+  reading:       { label: 'Reading a letter',      icon: 'auto_stories',      dot: 'bg-burgundy',    ping: 'bg-rose-400',    active: true },
+  typing_ps:     { label: 'Writing a P.S....',     icon: 'edit',              dot: 'bg-burgundy',    ping: 'bg-rose-400',    active: true },
+  replying:      { label: 'Writing a P.S....',     icon: 'edit',              dot: 'bg-burgundy',    ping: 'bg-rose-400',    active: true },
+  desk:          { label: 'Composing',             icon: 'edit_note',         dot: 'bg-burgundy',    ping: 'bg-rose-400',    active: true },
+  writing:       { label: 'Composing',             icon: 'edit_note',         dot: 'bg-burgundy',    ping: 'bg-rose-400',    active: true },
+  typing:        { label: 'Writing a letter...',   icon: 'ink_pen',           dot: 'bg-burgundy',    ping: 'bg-rose-400',    active: true },
+  chat:          { label: 'In Chat',               icon: 'forum',             dot: 'bg-rose-500',    ping: 'bg-rose-400',    active: true },
+  chatting:      { label: 'In Chat',               icon: 'forum',             dot: 'bg-rose-500',    ping: 'bg-rose-400',    active: true },
+  chat_typing:   { label: 'Typing...',             icon: 'favorite',          dot: 'bg-rose-500',    ping: 'bg-rose-400',    active: true },
+  offline:       { label: 'Offline',               icon: 'schedule',          dot: 'bg-stone-300',   ping: '',               active: false },
 };
 
-export function renderHeartWaxSealSVG(sealKey = 'crimson', sizeClass = 'w-20 h-20') {
-  const c = SEAL_HEX[sealKey] || SEAL_HEX.crimson;
-  const uid = `ws_${sealKey}_${Math.random().toString(36).slice(2, 7)}`;
+export function createHeartWaxSealSVG(sealKey = 'crimson', sizePx = 74) {
+  const s = SEAL_COLORS[sealKey] || SEAL_COLORS.crimson;
+  const uid = `hs_${sealKey}_${Math.random().toString(36).slice(2, 7)}`;
   return `
-    <svg viewBox="0 0 100 94" class="${sizeClass} heart-seal-breathe overflow-visible">
+    <svg viewBox="0 0 100 96" width="${sizePx}" height="${sizePx}" class="drop-shadow-[0_6px_12px_rgba(68,23,36,0.34)] select-none">
       <defs>
-        <radialGradient id="${uid}" cx="36%" cy="28%" r="72%">
-          <stop offset="0%" stop-color="${c.light}" />
-          <stop offset="58%" stop-color="${c.fill}" />
-          <stop offset="100%" stop-color="${c.dark}" />
+        <radialGradient id="${uid}_g" cx="35%" cy="30%" r="72%">
+          <stop offset="0%" stop-color="${s.hi}" />
+          <stop offset="58%" stop-color="${s.hex}" />
+          <stop offset="100%" stop-color="${s.lo}" />
         </radialGradient>
       </defs>
-      <path d="M50 87 C 46 84, 10 61, 8 34 C 7 18, 19 7, 33 8 C 42 8.5, 47.5 14, 50 19.5 C 52.5 14, 58 8.5, 67 8 C 81 7, 93 18, 92 34 C 90 61, 54 84, 50 87 Z" fill="url(#${uid})" stroke="${c.dark}" stroke-width="2" stroke-linejoin="round" />
-      <path d="M50 77 C 46.5 74.5, 18 55.5, 16.5 34.5 C 15.8 23, 24 15.5, 34 16.2 C 41.5 16.8, 46.5 21.8, 50 27.5 C 53.5 21.8, 58.5 16.8, 66 16.2 C 76 15.5, 84.2 23, 83.5 34.5 C 82 55.5, 53.5 74.5, 50 77 Z" fill="none" stroke="rgba(255,245,238,0.28)" stroke-width="2" />
-      <path d="M23 30 C 23 22, 29 17.5, 36 18.5" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="3" stroke-linecap="round" />
-      <path d="M50 56 C 48.8 55, 38.5 48, 38 40.5 C 37.8 36.2, 41 33.5, 44.8 33.8 C 47.3 34, 49 35.6, 50 37.5 C 51 35.6, 52.7 34, 55.2 33.8 C 59 33.5, 62.2 36.2, 62 40.5 C 61.5 48, 51.2 55, 50 56 Z" fill="rgba(255,245,238,0.22)" />
+      <path d="M50 90 C34 83, 10 66, 7 42 C4 22, 18 8, 34 10 C42 11, 47 16, 50 22 C53 16, 58 11, 66 10 C82 8, 96 22, 93 42 C90 66, 66 83, 50 90 Z" fill="url(#${uid}_g)" />
+      <path d="M50 79 C37 73, 19 59, 17 41 C15 27, 25 18, 36 19 C43 20, 47 25, 50 30 C53 25, 57 20, 64 19 C75 18, 85 27, 83 41 C81 59, 63 73, 50 79 Z" fill="none" stroke="rgba(255,244,232,0.36)" stroke-width="2.2" />
+      <path d="M24 31 C25 22, 34 18, 41 21" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="3.2" stroke-linecap="round" />
+      <path d="M50 58 C45 54, 38 49, 38 43.5 C38 39.5, 41.2 37, 44.5 37 C47 37, 49 38.5, 50 40.5 C51 38.5, 53 37, 55.5 37 C58.8 37, 62 39.5, 62 43.5 C62 49, 55 54, 50 58 Z" fill="rgba(255,245,235,0.88)" />
     </svg>
   `;
 }
 
 export function encodePaperStyle(color, texture, font, effect = 'none') {
-  return `${color}|${texture}|${font}|${effect}`;
+  return `${color}|${texture}|${font}|${effect || 'none'}`;
 }
 
 export function parsePaperStyle(raw = 'parchment|linen|serif|none') {
-  const [color = 'parchment', texture = 'linen', font = 'serif', effect = 'none'] = String(raw || '').split('|');
-  return {
-    color: PAPER_THEMES[color] ? color : 'parchment',
-    texture: TEXTURE_CLASSES[texture] ? texture : 'linen',
-    font: LETTER_FONTS[font] ? font : 'serif',
-    effect: LETTER_EFFECTS[effect] ? effect : 'none',
-  };
+  const [cRaw = 'parchment', tRaw = 'linen', fRaw = 'serif', eRaw = 'none'] = String(raw || '').split('|');
+  const color = PAPER_THEMES[cRaw] ? cRaw : (PAPER_ALIASES[cRaw] || 'parchment');
+  const texture = TEXTURE_THEMES[tRaw] ? tRaw : (TEXTURE_ALIASES[tRaw] || 'linen');
+  const font = LETTER_FONTS[fRaw] ? fRaw : (FONT_ALIASES[fRaw] || 'serif');
+  const effect = LETTER_EFFECTS[eRaw] ? eRaw : 'none';
+  const wasKissEffect = eRaw === 'kiss';
+  return { color, texture, font, effect, wasKissEffect };
 }
 
 export function getTodayISO(offsetDays = 0) {
@@ -166,13 +192,12 @@ export function escapeHtml(str = '') {
   return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
-export function compressPhotoFile(file) {
+export function compressPhotoFile(file, maxDim = 640, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const maxDim = 760;
         let { width, height } = img;
         if (width > maxDim || height > maxDim) {
           const scale = maxDim / Math.max(width, height);
@@ -183,7 +208,7 @@ export function compressPhotoFile(file) {
         canvas.width = width;
         canvas.height = height;
         canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.78));
+        resolve(canvas.toDataURL('image/jpeg', quality));
       };
       img.onerror = reject;
       img.src = reader.result;
@@ -191,31 +216,4 @@ export function compressPhotoFile(file) {
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
-}
-
-export function applyTailwindTheme() {
-  if (!window.tailwind) return;
-  window.tailwind.config = {
-    theme: {
-      extend: {
-        colors: {
-          obsidian: '#0A0406',
-          velvet: '#16070C',
-          cream: '#FAF4EE',
-          parchment: '#F3EAE0',
-          blush: '#EAB4BF',
-          burgundy: '#8F162B',
-          rosewood: '#5E1B28',
-          gold: '#D4AF7A',
-          ink: '#2A1D1B',
-          mutedink: '#7B6462',
-        },
-        fontFamily: {
-          sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
-          display: ['Playfair Display', 'serif'],
-          letter: ['Cormorant Garamond', 'serif'],
-        },
-      },
-    },
-  };
 }

@@ -2,288 +2,385 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Vivi</title>
-
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238F162B'/%3E%3Crect x='11' y='18' width='42' height='28' rx='5' fill='%23FAF4EE'/%3E%3Cpath d='M13 20 L32 35 L51 20' fill='none' stroke='%23D4AF7A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='34' r='6.5' fill='%238F162B'/%3E%3C/svg%3E" />
-
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script type="module">
-    import { applyTailwindTheme } from './js/config.js';
-    applyTailwindTheme();
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>Mailbox — Vivi</title>
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238B1E32'/%3E%3Crect x='10' y='18' width='44' height='28' rx='5' fill='%23FFFDF9'/%3E%3Cpath d='M12 20l20 15 20-15' fill='none' stroke='%23C9A25B' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='34' r='7' fill='%238B1E32'/%3E%3Cpath d='M32 37.5s-4-2.4-4-4.7a2.2 2.2 0 0 1 4-1.2 2.2 2.2 0 0 1 4 1.2c0 2.3-4 4.7-4 4.7z' fill='%23FFFDF9'/%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Allura&family=Caveat:wght@500;600;700&family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@500;600;700&family=Great+Vibes&family=Indie+Flower&family=Kalam:wght@400;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Parisienne&family=Patrick+Hand&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poiret+One&family=Sacramento&family=Satisfy&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,350..600,0..1,0" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Allura&family=Caveat:wght@500;600;700&family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Dancing+Script:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Indie+Flower&family=Kalam:wght@300;400;700&family=Lora:ital,wght@0,400;0,500;1,400&family=Marck+Script&family=Parisienne&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Quicksand:wght@400;500;600;700&family=Sacramento&family=Satisfy&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            parchment: '#FBF5EE',
+            cream: '#FFFDF9',
+            blush: '#F7DCE0',
+            petal: '#FCECEF',
+            burgundy: '#8B1E32',
+            rosewood: '#5C2230',
+            wine: '#441724',
+            gold: '#C9A25B',
+            ink: '#312422',
+            mutedink: '#7B6363',
+          },
+          fontFamily: {
+            display: ['"Playfair Display"', 'Georgia', 'serif'],
+            letter: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            handwritten: ['"Caveat"', 'cursive'],
+            script: ['"Dancing Script"', 'cursive'],
+            diary: ['"Lora"', 'Georgia', 'serif'],
+            typewriter: ['"Courier Prime"', 'monospace'],
+            sacramento: ['"Sacramento"', 'cursive'],
+            satisfy: ['"Satisfy"', 'cursive'],
+            allura: ['"Allura"', 'cursive'],
+            kalam: ['"Kalam"', 'cursive'],
+            cinzel: ['"Cinzel"', 'serif'],
+            indie: ['"Indie Flower"', 'cursive'],
+            poet: ['"EB Garamond"', 'Georgia', 'serif'],
+            parisienne: ['"Parisienne"', 'cursive'],
+            marck: ['"Marck Script"', 'cursive'],
+            sans: ['"Quicksand"', 'system-ui', 'sans-serif'],
+          },
+          keyframes: {
+            floatUp: { '0%': { opacity: '1', transform: 'translateY(0) scale(0.85)' }, '100%': { opacity: '0', transform: 'translateY(-115px) scale(1.4)' } },
+            sealBreak: { '0%': { transform: 'scale(1) rotate(0deg)', opacity: '1' }, '45%': { transform: 'scale(1.18) rotate(-8deg)', opacity: '1' }, '100%': { transform: 'scale(0.22) rotate(24deg)', opacity: '0' } },
+            unfold: { '0%': { opacity: '0', transform: 'translateY(14px) scale(0.97)' }, '100%': { opacity: '1', transform: 'translateY(0) scale(1)' } },
+            shake: { '0%, 100%': { transform: 'translateX(0)' }, '20%': { transform: 'translateX(-8px)' }, '40%': { transform: 'translateX(8px)' }, '60%': { transform: 'translateX(-5px)' }, '80%': { transform: 'translateX(5px)' } },
+            heartbeat: { '0%, 100%': { transform: 'scale(1)' }, '14%': { transform: 'scale(1.15)' }, '28%': { transform: 'scale(1)' }, '42%': { transform: 'scale(1.1)' }, '70%': { transform: 'scale(1)' } },
+            catWalk: { '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' }, '50%': { transform: 'translateY(-2px) rotate(-0.8deg)' } },
+            catZoom: { '0%, 100%': { transform: 'translateY(0px) rotate(-4deg) scaleX(1.06)' }, '50%': { transform: 'translateY(-6px) rotate(3deg) scaleX(0.96)' } },
+            catHop: { '0%': { transform: 'translateY(0) scale(1)' }, '35%': { transform: 'translateY(-16px) scale(1.05)' }, '100%': { transform: 'translateY(0) scale(1)' } },
+            catBiscuits: { '0%, 100%': { transform: 'translateY(0) scaleY(1)' }, '50%': { transform: 'translateY(2px) scaleY(0.96)' } },
+            tailWag: { '0%, 100%': { transform: 'rotate(-6deg)' }, '50%': { transform: 'rotate(14deg)' } },
+            zzzFloat: { '0%': { opacity: '0', transform: 'translate(0,0) scale(0.7)' }, '30%': { opacity: '1' }, '100%': { opacity: '0', transform: 'translate(9px,-22px) scale(1.15)' } },
+            msgPop: { '0%': { opacity: '0', transform: 'translateY(8px) scale(0.97)' }, '100%': { opacity: '1', transform: 'translateY(0) scale(1)' } },
+          },
+          animation: {
+            'float-up': 'floatUp 1.3s ease-out forwards',
+            'seal-break': 'sealBreak 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+            'unfold': 'unfold 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            'shake': 'shake 0.36s ease-in-out',
+            'heartbeat': 'heartbeat 1.3s ease-in-out infinite',
+            'cat-walk': 'catWalk 0.42s ease-in-out infinite',
+            'cat-zoom': 'catZoom 0.2s ease-in-out infinite',
+            'cat-hop': 'catHop 0.44s cubic-bezier(0.34, 1.56, 0.64, 1)',
+            'cat-biscuits': 'catBiscuits 0.48s ease-in-out infinite',
+            'tail-wag': 'tailWag 2.1s ease-in-out infinite',
+            'zzz-float': 'zzzFloat 2.2s ease-out infinite',
+            'msg-pop': 'msgPop 0.22s ease-out forwards',
+          },
+        },
+      },
+    };
+  </script>
   <link rel="stylesheet" href="styles/theme.css" />
 </head>
-<body class="antialiased selection:bg-burgundy/40 selection:text-cream pb-24 sm:pb-28">
-  <div id="shell-header"></div>
-
-  <!-- LETTERS TAB -->
-  <section id="tab-letters" class="relative z-10 w-full max-w-6xl mx-auto px-3.5 sm:px-8 pt-5 sm:pt-7 space-y-5 sm:space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-gold/15 pb-4">
-      <div>
-        <h2 id="mailbox-headline" class="font-display italic text-2xl sm:text-3xl font-medium ui-heading leading-tight">Letters</h2>
-        <p id="mailbox-subline" class="text-xs ui-muted mt-1">0 letters</p>
-      </div>
-      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-        <button type="button" data-filter="all" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-burgundy text-cream border border-burgundy transition-all">All</button>
-        <button type="button" data-filter="unread" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium ui-soft ui-muted border transition-all">Unopened</button>
-        <button type="button" data-filter="favorites" class="filter-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium ui-soft ui-muted border transition-all">Saved ♥</button>
-      </div>
+<body class="paper-bg text-ink font-sans min-h-[100dvh] antialiased selection:bg-blush selection:text-rosewood">
+  <div id="burn-kiss-overlay" class="hidden pointer-events-none fixed inset-0 z-[93] flex flex-col items-center justify-center bg-[#18050C]/75 backdrop-blur-sm">
+    <div class="text-center animate-unfold">
+      <div class="text-7xl drop-shadow-[0_0_32px_rgba(244,63,94,0.85)] animate-heartbeat">💋</div>
     </div>
+  </div>
 
-    <div id="letters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+  <div id="app-shell" class="relative z-10 min-h-[100dvh] w-full flex flex-col">
+    <div id="shell-header"></div>
 
-    <div id="empty-state" class="hidden rounded-3xl ui-card border p-10 sm:p-14 text-center space-y-2">
-      <span class="material-symbols-rounded text-[34px] text-gold/60">mail</span>
-      <p class="text-sm ui-muted">No letters yet</p>
-    </div>
-  </section>
-
-  <!-- CHAT TAB -->
-  <section id="tab-chat" class="hidden relative z-10 w-full max-w-4xl mx-auto px-2 sm:px-6 pt-3 sm:pt-5 pb-4">
-    <div id="chat-shell" class="w-full h-[calc(100dvh-160px)] sm:h-[calc(100dvh-136px)] min-h-[440px] rounded-3xl border border-gold/25 shadow-2xl overflow-hidden flex flex-col chat-wall-velvet transition-colors duration-500">
-      <div class="shrink-0 px-4 sm:px-5 py-3 bg-[#16070C]/95 text-cream border-b border-gold/20 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="relative shrink-0">
-            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-burgundy to-rosewood border border-gold/45 flex items-center justify-center shadow-md">
-              <span id="chat-partner-initial" class="font-display italic text-base font-semibold text-cream">B</span>
-            </div>
-            <span id="chat-partner-dot" class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-gray-400 border-2 border-[#16070C]"></span>
+    <main id="main-container" class="w-full flex-1 flex flex-col min-h-0">
+      <!-- LETTERS TAB -->
+      <section id="tab-letters" class="w-full px-3 sm:px-5 pt-3.5 pb-28 space-y-4">
+        <div class="ad-surface bg-cream/92 border border-gold/30 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="mailbox-flag-dot" class="w-2.5 h-2.5 rounded-full bg-gold/40 shrink-0"></span>
+            <h2 id="mailbox-headline" class="ad-heading font-display text-base sm:text-lg font-semibold text-rosewood truncate">Mailbox</h2>
           </div>
-          <div class="min-w-0">
-            <h2 id="chat-partner-name" class="font-display italic text-lg font-medium leading-tight truncate text-cream">Bittu</h2>
-            <p id="chat-partner-status" class="text-[11px] text-blush/75 truncate">Offline</p>
-          </div>
-        </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="chat-kiss-shower-btn" type="button" title="Send kiss" class="h-8 px-3 rounded-full bg-white/10 hover:bg-burgundy/40 border border-gold/25 text-xs font-medium flex items-center gap-1 active:scale-95 transition-all">
-            <span>💋</span>
-          </button>
-          <button id="chat-theme-btn" type="button" title="Background" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 border border-gold/25 flex items-center justify-center transition-all">
-            <span class="material-symbols-rounded text-[16px] text-blush">palette</span>
-          </button>
-        </div>
-      </div>
-
-      <div id="chat-messages-scroll" class="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-2.5">
-        <div id="chat-empty-banner" class="hidden h-full flex flex-col items-center justify-center text-center px-6 py-10 opacity-70">
-          <p class="text-sm text-blush/75">No messages yet</p>
-        </div>
-        <div id="chat-messages-list" class="space-y-2"></div>
-
-        <div id="chat-typing-bubble" class="hidden flex items-end gap-2 pt-1">
-          <div class="px-3.5 py-2 chat-bubble-theirs bg-[#240F17] text-blush border border-gold/25 shadow-sm inline-flex items-center gap-1 text-xs">
-            <span class="typing-heart-dot">♥</span>
-            <span class="typing-heart-dot" style="animation-delay: 0.18s;">♥</span>
-            <span class="typing-heart-dot" style="animation-delay: 0.36s;">♥</span>
-          </div>
-        </div>
-      </div>
-
-      <div id="chat-reply-bar" class="hidden shrink-0 px-3.5 py-2 bg-[#210C14] text-cream border-t border-gold/20 flex items-center justify-between gap-2 text-xs">
-        <div class="min-w-0 border-l-2 border-burgundy pl-2.5">
-          <p id="chat-reply-author" class="text-[10px] font-semibold uppercase tracking-wider text-blush"></p>
-          <p id="chat-reply-snippet" class="truncate opacity-80 text-xs"></p>
-        </div>
-        <button id="chat-reply-cancel" type="button" class="w-6 h-6 rounded-full hover:bg-white/10 flex items-center justify-center shrink-0">
-          <span class="material-symbols-rounded text-[16px]">close</span>
-        </button>
-      </div>
-
-      <div id="chat-photo-bar" class="hidden shrink-0 px-3.5 py-2 bg-[#210C14] text-cream border-t border-gold/20 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <img id="chat-photo-preview" alt="Photo" class="w-11 h-11 rounded-xl object-cover border border-gold/35" />
-          <span class="text-xs font-medium opacity-85">Photo attached</span>
-        </div>
-        <button id="chat-photo-cancel" type="button" class="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-medium">Remove</button>
-      </div>
-
-      <form id="chat-form" class="shrink-0 px-2.5 sm:px-4 py-2.5 bg-[#16070C] border-t border-gold/20 flex items-center gap-2">
-        <label title="Photo" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 text-blush border border-gold/20 flex items-center justify-center cursor-pointer shrink-0 active:scale-95 transition-all">
-          <span class="material-symbols-rounded text-[18px]">photo_camera</span>
-          <input id="chat-photo-input" type="file" accept="image/*" class="hidden" />
-        </label>
-
-        <button id="chat-blur-toggle" type="button" title="Blur message" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 text-blush border border-gold/20 flex items-center justify-center shrink-0 active:scale-95 transition-all">
-          <span class="material-symbols-rounded text-[18px]">local_fire_department</span>
-        </button>
-
-        <input id="chat-input" type="text" autocomplete="off" placeholder="Message..." class="flex-1 min-w-0 px-4 py-2.5 rounded-full bg-white/10 border border-gold/25 text-sm text-cream placeholder:text-blush/45 focus:outline-none focus:border-gold/60 transition-all" />
-
-        <button id="chat-send-btn" type="submit" aria-label="Send" class="w-10 h-10 rounded-full bg-gradient-to-br from-burgundy to-rosewood text-cream border border-gold/30 shadow-md hover:brightness-110 active:scale-95 transition-all flex items-center justify-center shrink-0 disabled:opacity-50">
-          <span class="material-symbols-rounded icon-filled text-[18px]">send</span>
-        </button>
-      </form>
-    </div>
-  </section>
-
-  <!-- Reader Modal -->
-  <div id="reader-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6">
-    <div id="reader-backdrop" class="fixed inset-0 bg-black/75 backdrop-blur-sm"></div>
-
-    <div id="sealed-stage" class="hidden relative z-10 w-full max-w-md rounded-3xl bg-[#16070C] text-cream border border-gold/35 shadow-2xl p-7 sm:p-9 text-center space-y-6 animate-unfold">
-      <button id="close-sealed-btn" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/15 text-blush flex items-center justify-center">
-        <span class="material-symbols-rounded text-[18px]">close</span>
-      </button>
-      <p id="sealed-date" class="text-[11px] uppercase tracking-[0.2em] text-gold/80 font-medium"></p>
-      <h3 id="sealed-title" class="font-display italic text-2xl sm:text-3xl font-medium text-cream"></h3>
-      <div class="py-2 flex justify-center">
-        <button id="break-seal-btn" type="button" aria-label="Open" class="group relative flex items-center justify-center hover:scale-105 active:scale-95 transition-transform focus:outline-none">
-          <span id="break-seal-svg" class="block"></span>
-        </button>
-      </div>
-      <p class="text-xs text-blush/65">Tap to open</p>
-    </div>
-
-    <div id="reader-paper" class="hidden relative z-10 w-full max-w-3xl max-h-[92dvh] sm:max-h-[88vh] rounded-3xl border border-gold/40 shadow-2xl p-2.5 sm:p-6 animate-unfold">
-      <div id="reader-shimmer-overlay" class="hidden effect-shimmer-overlay"></div>
-      <div id="burn-flame-veil" class="hidden pointer-events-none absolute inset-0 z-30 rounded-3xl"></div>
-
-      <div id="reader-inner-frame" class="letter-inner-frame relative z-10">
-        <div id="reader-kiss-layer" class="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[1.1rem] sm:rounded-[1.25rem]"></div>
-
-        <div class="relative z-30 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pb-3.5 mb-5 border-b paper-border">
-          <div class="flex items-center flex-wrap gap-2 text-[11px] sm:text-xs font-medium opacity-85">
-            <span class="material-symbols-rounded text-[15px]">calendar_month</span>
-            <span id="reader-date"></span>
-            <span id="reader-mood" class="px-2.5 py-0.5 rounded-full paper-chip text-[11px]"></span>
-          </div>
-          <div class="flex items-center justify-end gap-1.5">
-            <button id="reader-kiss-mode-btn" type="button" title="Kiss mark" class="h-8 sm:h-9 px-2.5 rounded-full border paper-border hover:bg-burgundy/15 flex items-center justify-center gap-1 text-xs font-medium transition-all">
-              <span>💋</span>
-              <span id="reader-kiss-count" class="text-[11px] opacity-85"></span>
-            </button>
-            <button id="reader-fav-btn" type="button" title="Save" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border paper-border hover:bg-burgundy/15 flex items-center justify-center transition-all">
-              <span id="reader-fav-icon" class="material-symbols-rounded text-[18px]">favorite</span>
-            </button>
-            <button id="reader-delete-btn" type="button" class="hidden px-2.5 sm:px-3 h-8 sm:h-9 rounded-full border paper-border hover:bg-burgundy/15 flex items-center gap-1 text-xs font-medium transition-all">
-              <span class="material-symbols-rounded text-[16px]">delete</span>
-              <span id="reader-delete-label" class="hidden">Confirm?</span>
-            </button>
-            <button id="close-reader-btn" type="button" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full border paper-border hover:bg-black/10 flex items-center justify-center transition-all">
-              <span class="material-symbols-rounded text-[18px]">close</span>
-            </button>
-          </div>
-        </div>
-
-        <div id="kiss-mode-banner" class="hidden relative z-30 mb-4 px-4 py-2 rounded-2xl bg-burgundy text-cream text-xs font-medium flex items-center justify-between gap-2 shadow-md">
-          <span>Tap anywhere on the page</span>
-          <button id="kiss-mode-done-btn" type="button" class="px-2.5 py-0.5 rounded-full bg-white/20 hover:bg-white/30 text-[11px]">Done</button>
-        </div>
-
-        <div id="reader-burn-banner" class="hidden mb-5 px-4 py-2.5 rounded-2xl paper-chip border paper-border text-xs font-medium flex items-center gap-2">
-          <span class="material-symbols-rounded icon-filled text-[16px] paper-accent">local_fire_department</span>
-          <span>Deletes after closing</span>
-        </div>
-
-        <p id="reader-salutation" class="font-letter italic text-lg sm:text-2xl opacity-85 mb-2"></p>
-        <h2 id="reader-title" class="font-display text-2xl sm:text-3xl font-semibold mb-4 sm:mb-5"></h2>
-        <div id="reader-body" class="whitespace-pre-wrap break-words text-base sm:text-xl leading-relaxed mb-7"></div>
-
-        <div id="reader-polaroid-wrap" class="hidden my-7 flex justify-center">
-          <div class="bg-[#FAF6F0] text-[#2A1D1B] p-3 pb-5 rounded-xl shadow-xl border border-black/10 max-w-xs rotate-[-1.2deg]">
-            <img id="reader-polaroid-img" class="w-full max-h-72 object-cover rounded-lg" alt="Photo" />
-            <p id="reader-polaroid-caption" class="mt-3 text-center lfont-hand text-xl text-rosewood"></p>
-          </div>
-        </div>
-
-        <div id="reader-whisper-wrap" class="hidden my-7">
-          <div id="whisper-hold-box" class="relative overflow-hidden rounded-2xl border paper-border paper-chip p-5 text-center select-none cursor-pointer touch-none">
-            <div id="whisper-progress" class="absolute inset-y-0 left-0 w-0 bg-burgundy/30 transition-all duration-75 pointer-events-none"></div>
-            <p class="relative z-10 text-[10px] uppercase tracking-[0.18em] font-semibold opacity-75 mb-1.5 flex items-center justify-center gap-1.5">
-              <span class="material-symbols-rounded icon-filled text-[13px] paper-accent">favorite</span>
-              <span id="whisper-hint">Hold to read</span>
-            </p>
-            <p id="reader-whisper-text" class="relative z-10 font-letter italic text-lg sm:text-xl font-medium blur-md transition-all duration-300"></p>
-          </div>
-        </div>
-
-        <div id="reader-coupon-wrap" class="hidden my-7">
-          <div class="relative rounded-2xl border border-dashed paper-border paper-chip p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-1">
-              <p class="text-[10px] uppercase tracking-[0.18em] font-semibold opacity-70 flex items-center gap-1">
-                <span class="material-symbols-rounded icon-filled text-[13px] text-gold">confirmation_number</span>
-                <span>Coupon</span>
-              </p>
-              <p id="reader-coupon-text" class="font-display text-base sm:text-lg font-medium"></p>
-            </div>
-            <button id="claim-coupon-btn" type="button" class="px-4 py-2 rounded-full bg-burgundy text-cream text-xs font-medium shadow-md hover:brightness-110 active:scale-95 transition-all shrink-0 flex items-center justify-center gap-1.5">
-              <span>Claim</span>
-            </button>
-            <span id="coupon-claimed-badge" class="hidden px-3.5 py-1.5 rounded-full paper-chip border paper-border paper-accent text-xs font-medium shrink-0 inline-flex items-center gap-1">
-              <span class="material-symbols-rounded icon-filled text-[14px]">verified</span>
-              <span>Claimed</span>
+          <div class="flex items-center flex-wrap gap-1.5 text-[10px] sm:text-[11px]">
+            <span id="mailbox-date-label" class="ad-pill px-2 py-0.5 rounded-full bg-parchment border border-gold/25 font-medium inline-flex items-center gap-1"></span>
+            <span id="streak-pill-tag" class="hidden px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-gold/35 font-semibold inline-flex items-center gap-0.5">
+              <span class="material-symbols-rounded icon-filled text-[12px] text-amber-600">local_fire_department</span>
+              <span id="streak-days-count">0</span>d
+            </span>
+            <span class="ad-pill px-2 py-0.5 rounded-full bg-parchment border border-gold/25 font-medium inline-flex items-center gap-1">
+              <span class="material-symbols-rounded text-[12px] text-rosewood">mail</span>
+              <strong id="total-letters-count">0</strong>
+            </span>
+            <span id="unread-pill-tag" class="hidden px-2 py-0.5 rounded-full bg-blush text-burgundy border border-burgundy/20 font-semibold inline-flex items-center gap-1">
+              <span class="material-symbols-rounded icon-filled text-[11px]">favorite</span>
+              <span id="unread-letters-count">0</span> sealed
             </span>
           </div>
         </div>
 
-        <div id="reader-scratch-wrap" class="hidden my-7">
-          <div id="scratch-box" class="relative overflow-hidden rounded-2xl border paper-border paper-chip min-h-[108px] flex items-center justify-center p-5 text-center select-none">
-            <div class="relative z-0 space-y-1">
-              <p id="reader-scratch-text" class="font-letter italic text-lg sm:text-xl font-medium"></p>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-filter="all" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1">
+            <span class="material-symbols-rounded text-[14px]">all_inbox</span>
+            <span>All</span>
+          </button>
+          <button type="button" data-filter="unread" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1">
+            <span class="material-symbols-rounded text-[14px]">mark_email_unread</span>
+            <span>Sealed</span>
+          </button>
+          <button type="button" data-filter="favorites" class="filter-btn shrink-0 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1">
+            <span class="material-symbols-rounded icon-filled text-[14px]">favorite</span>
+            <span>Saved</span>
+          </button>
+        </div>
+
+        <div id="letters-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5"></div>
+
+        <div id="empty-state" class="hidden ad-surface bg-cream/80 border border-dashed border-gold/40 rounded-2xl p-10 text-center">
+          <span class="material-symbols-rounded icon-filled text-[32px] text-burgundy/40 mb-1.5 block">mark_email_read</span>
+          <p id="empty-state-text" class="ad-muted font-letter italic text-lg text-mutedink">No letters yet.</p>
+        </div>
+      </section>
+
+      <!-- CHAT TAB -->
+      <section id="tab-chat" class="hidden w-full flex-1 flex flex-col min-h-0 overflow-hidden chat-wall-blush">
+        <div id="chat-topbar" class="shrink-0 px-3 sm:px-5 py-2 border-b border-gold/20 bg-white/75 backdrop-blur-md flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-rose-500 to-burgundy text-white flex items-center justify-center text-sm shadow-sm shrink-0">💋</div>
+            <div class="min-w-0">
+              <p id="chat-partner-name" class="font-display text-sm sm:text-base font-semibold leading-tight truncate">Bittu</p>
+              <p id="chat-partner-sub" class="text-[10px] opacity-75 truncate">Offline</p>
             </div>
-            <canvas id="scratch-canvas" class="absolute inset-0 w-full h-full z-10 cursor-pointer touch-none transition-opacity duration-500"></canvas>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="chat-wall-btn" type="button" title="Switch Theme" class="h-7 px-2.5 rounded-full text-[10px] font-semibold border border-gold/30 bg-black/[0.05] hover:bg-black/10 active:scale-95 transition-all flex items-center gap-1">
+              <span class="material-symbols-rounded text-[13px]">palette</span>
+              <span id="chat-wall-label">Blush</span>
+            </button>
+            <button id="chat-kiss-shower-btn" type="button" title="Send Kiss" class="h-7 px-2.5 rounded-full text-[10px] font-semibold bg-gradient-to-r from-rose-500 to-burgundy text-white shadow-sm active:scale-95 transition-all flex items-center gap-1">
+              <span>💋</span>
+            </button>
           </div>
         </div>
 
-        <div class="mb-7 relative">
-          <p id="reader-closing" class="font-letter italic text-xl opacity-85"></p>
-          <p class="font-display italic text-2xl font-medium mt-0.5 flex items-center gap-1.5">
-            <span>Bittu</span>
-            <span class="material-symbols-rounded icon-filled text-[16px] paper-accent">favorite</span>
-          </p>
-          <div id="reader-kiss-stamp" class="hidden pointer-events-none absolute -top-2 right-2 sm:right-6 opacity-80 rotate-[-11deg]">
-            <svg viewBox="0 0 110 70" class="w-24 h-auto drop-shadow-sm">
-              <path d="M11 34 C 22 18, 38 10, 48 18 C 52.5 21.5, 57.5 21.5, 62 18 C 72 10, 88 18, 99 34 C 86 30, 73 33, 55 31 C 37 33, 24 30, 11 34 Z" fill="#B91C3C" />
-              <path d="M14 38 C 29 36, 42 39, 55 38 C 68 39, 81 36, 96 38 C 87 57, 71 63, 55 62 C 39 63, 23 57, 14 38 Z" fill="#C81E42" />
-            </svg>
-          </div>
+        <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2.5 sm:px-5 py-3 space-y-2.5"></div>
+
+        <div id="chat-typing-bar" class="hidden shrink-0 px-4 py-1 text-[11px] font-medium flex items-center gap-1.5">
+          <span class="inline-flex items-center gap-0.5 text-rose-500">
+            <span class="typing-heart-1 inline-block">♥</span>
+            <span class="typing-heart-2 inline-block">♥</span>
+            <span class="typing-heart-3 inline-block">♥</span>
+          </span>
+          <span id="chat-typing-label" class="italic opacity-80">Typing...</span>
         </div>
 
-        <div class="pt-5 border-t paper-border space-y-4">
-          <div id="reactions-bar" class="flex items-center gap-2 flex-wrap">
-            <button type="button" data-emoji="💋" class="reaction-btn px-3 py-1.5 rounded-full border paper-border hover:bg-burgundy/15 active:scale-95 transition-all text-sm flex items-center gap-1.5"><span>💋</span><span class="reaction-count text-xs font-medium opacity-85">0</span></button>
-            <button type="button" data-emoji="🥰" class="reaction-btn px-3 py-1.5 rounded-full border paper-border hover:bg-burgundy/15 active:scale-95 transition-all text-sm flex items-center gap-1.5"><span>🥰</span><span class="reaction-count text-xs font-medium opacity-85">0</span></button>
-            <button type="button" data-emoji="🥹" class="reaction-btn px-3 py-1.5 rounded-full border paper-border hover:bg-burgundy/15 active:scale-95 transition-all text-sm flex items-center gap-1.5"><span>🥹</span><span class="reaction-count text-xs font-medium opacity-85">0</span></button>
-            <button type="button" data-emoji="❤️‍🔥" class="reaction-btn px-3 py-1.5 rounded-full border paper-border hover:bg-burgundy/15 active:scale-95 transition-all text-sm flex items-center gap-1.5"><span>❤️‍🔥</span><span class="reaction-count text-xs font-medium opacity-85">0</span></button>
-            <button type="button" data-emoji="🌹" class="reaction-btn px-3 py-1.5 rounded-full border paper-border hover:bg-burgundy/15 active:scale-95 transition-all text-sm flex items-center gap-1.5"><span>🌹</span><span class="reaction-count text-xs font-medium opacity-85">0</span></button>
-          </div>
-
-          <div id="ps-display" class="hidden rounded-2xl paper-chip border paper-border p-4 space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] uppercase tracking-[0.14em] font-semibold opacity-75 flex items-center gap-1.5">
-                <span class="material-symbols-rounded icon-filled text-[13px] paper-accent">favorite</span>
-                <span>P.S. from Vivi</span>
-              </span>
-              <button id="ps-edit-btn" type="button" class="hidden text-[11px] font-medium underline opacity-75 hover:opacity-100">Edit</button>
+        <div id="chat-composer-dock" class="shrink-0 border-t border-gold/20 bg-white/90 backdrop-blur-md px-2.5 sm:px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-1.5">
+          <div id="chat-reply-bar" class="hidden px-2.5 py-1.5 rounded-xl bg-burgundy/10 border-l-2 border-burgundy flex items-center justify-between gap-2 text-[11px]">
+            <div class="min-w-0">
+              <p id="chat-reply-author" class="font-semibold text-[10px] text-burgundy"></p>
+              <p id="chat-reply-snippet" class="truncate opacity-80"></p>
             </div>
-            <p id="ps-text" class="font-letter italic text-lg leading-7 whitespace-pre-wrap break-words"></p>
+            <button id="chat-reply-cancel" type="button" class="w-6 h-6 rounded-full hover:bg-black/10 flex items-center justify-center shrink-0">
+              <span class="material-symbols-rounded text-[14px]">close</span>
+            </button>
           </div>
 
-          <form id="reply-form" class="hidden flex flex-col sm:flex-row gap-2.5">
-            <input id="reply-input" type="text" placeholder="Write a P.S..." class="flex-1 px-4 py-2.5 rounded-full paper-chip border paper-border text-sm placeholder:opacity-55 focus:outline-none" />
-            <button id="reply-submit-btn" type="submit" class="px-5 py-2.5 rounded-full bg-burgundy text-cream text-xs font-medium shadow-sm hover:brightness-110 active:scale-95 transition-all shrink-0 flex items-center justify-center gap-1.5 disabled:opacity-50">
-              <span class="material-symbols-rounded icon-filled text-[14px]">send</span>
-              <span id="reply-submit-label">Send P.S.</span>
+          <div id="chat-photo-bar" class="hidden px-2.5 py-1.5 rounded-xl bg-black/[0.06] flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <img id="chat-photo-preview" alt="Preview" class="w-10 h-10 rounded-lg object-cover border border-gold/30 shrink-0" />
+              <span class="text-[11px] font-medium truncate">Photo attached</span>
+            </div>
+            <button id="chat-photo-cancel" type="button" class="w-6 h-6 rounded-full hover:bg-black/10 flex items-center justify-center shrink-0">
+              <span class="material-symbols-rounded text-[14px]">close</span>
+            </button>
+          </div>
+
+          <form id="chat-form" class="flex items-center gap-1.5">
+            <label title="Send Photo" class="w-9 h-9 rounded-full bg-black/[0.06] hover:bg-black/10 flex items-center justify-center cursor-pointer shrink-0 transition-colors">
+              <span class="material-symbols-rounded text-[18px]">photo_camera</span>
+              <input id="chat-photo-input" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="chat-blur-toggle" type="button" title="Blur message" class="w-9 h-9 rounded-full bg-black/[0.06] hover:bg-black/10 flex items-center justify-center shrink-0 transition-all text-sm">
+              🔥
+            </button>
+            <input id="chat-input" type="text" autocomplete="off" placeholder="Message..." class="flex-1 min-w-0 h-9 px-3.5 rounded-full bg-black/[0.06] border border-gold/25 text-xs sm:text-sm focus:outline-none focus:border-burgundy/60" />
+            <button id="chat-send-btn" type="submit" class="w-9 h-9 rounded-full bg-gradient-to-r from-burgundy to-rose-600 text-white shadow-sm flex items-center justify-center shrink-0 active:scale-95 transition-all disabled:opacity-50">
+              <span class="material-symbols-rounded icon-filled text-[17px]">send</span>
             </button>
           </form>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   </div>
 
-  <div id="burn-kiss-overlay" class="hidden pointer-events-none fixed inset-0 z-[80] flex items-center justify-center bg-black/25 backdrop-blur-[1px]">
-    <div id="burn-kiss-mark" class="drop-shadow-[0_12px_28px_rgba(139,30,50,0.55)]">
-      <svg viewBox="0 0 110 70" class="w-44 sm:w-56 h-auto">
-        <path d="M11 34 C 22 18, 38 10, 48 18 C 52.5 21.5, 57.5 21.5, 62 18 C 72 10, 88 18, 99 34 C 86 30, 73 33, 55 31 C 37 33, 24 30, 11 34 Z" fill="#B91C3C" />
-        <path d="M14 38 C 29 36, 42 39, 55 38 C 68 39, 81 36, 96 38 C 87 57, 71 63, 55 62 C 39 63, 23 57, 14 38 Z" fill="#C81E42" />
-      </svg>
+  <!-- Reader Modal -->
+  <div id="reader-modal" class="hidden fixed inset-0 z-50 bg-rosewood/65 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5">
+    <div id="reader-backdrop" class="fixed inset-0"></div>
+
+    <div id="sealed-stage" class="hidden relative z-10 w-full max-w-sm animate-unfold">
+      <div class="bg-cream tex-linen border border-gold/45 rounded-3xl shadow-2xl p-7 text-center relative overflow-hidden">
+        <div class="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-blush/65 to-transparent pointer-events-none"></div>
+        <button id="close-sealed-btn" type="button" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-parchment/90 hover:bg-blush text-mutedink hover:text-rosewood flex items-center justify-center" aria-label="Close">
+          <span class="material-symbols-rounded text-[18px]">close</span>
+        </button>
+
+        <h3 id="sealed-title-preview" class="relative font-display text-xl sm:text-2xl font-semibold text-rosewood mt-3 mb-7 px-4"></h3>
+
+        <div id="sealed-ready-wrap" class="relative flex flex-col items-center">
+          <button id="break-seal-btn" type="button" class="group relative w-24 h-24 flex items-center justify-center transition-transform hover:scale-105 active:scale-95 focus:outline-none" aria-label="Open"></button>
+          <span class="mt-4 text-[11px] uppercase tracking-widest text-mutedink flex items-center gap-1">
+            <span class="material-symbols-rounded text-[14px] text-burgundy">touch_app</span>
+            <span>Tap to open</span>
+          </span>
+        </div>
+
+        <div id="sealed-locked-wrap" class="hidden relative flex flex-col items-center">
+          <div class="w-16 h-16 rounded-full bg-gradient-to-br from-gold to-rosewood shadow-lg flex items-center justify-center text-cream ring-4 ring-gold/25 mb-3">
+            <span class="material-symbols-rounded icon-filled text-[28px]">hourglass_top</span>
+          </div>
+          <p class="text-[11px] uppercase tracking-widest text-burgundy font-semibold mb-1">Locked</p>
+          <p id="sealed-countdown-text" class="font-display text-lg font-semibold text-rosewood"></p>
+          <p id="sealed-unlock-date-text" class="text-[11px] text-mutedink mt-0.5"></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="unfolded-stage" class="hidden relative z-10 w-full max-w-3xl max-h-[92dvh] flex flex-col animate-unfold">
+      <div id="reader-paper" class="w-full max-h-[92dvh] overflow-y-auto overscroll-contain rounded-2xl sm:rounded-3xl border shadow-2xl p-2 sm:p-3.5 relative">
+        <div id="reader-inner-frame" class="letter-inner-frame rounded-xl sm:rounded-2xl p-4 sm:p-7 relative">
+          <div id="reader-kisses-layer" class="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-xl sm:rounded-2xl"></div>
+
+          <div class="relative z-20 flex flex-col gap-2 pb-3 mb-4 border-b border-current/15">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                <span id="reader-date" class="text-[10px] sm:text-[11px] uppercase tracking-wider opacity-75 inline-flex items-center gap-1"></span>
+                <span id="reader-mood" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-black/10 font-medium"></span>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="reader-kiss-btn" type="button" title="Kiss mark" class="h-8 px-2.5 rounded-full border border-current/25 hover:bg-black/10 flex items-center gap-1 text-[11px] font-semibold transition-all">
+                  <span>💋</span>
+                  <span id="reader-kiss-counts">B 0 · V 0</span>
+                </button>
+                <button id="reader-delete-btn" type="button" title="Delete" class="hidden h-8 px-2.5 rounded-full border border-current/25 hover:bg-burgundy hover:text-cream flex items-center gap-1 text-[11px] font-semibold transition-all">
+                  <span class="material-symbols-rounded text-[15px]">delete</span>
+                  <span id="reader-delete-label" class="hidden">Confirm?</span>
+                </button>
+                <button id="reader-fav-btn" type="button" title="Save" class="w-8 h-8 rounded-full border border-current/25 hover:bg-black/10 flex items-center justify-center transition-all">
+                  <span id="reader-fav-icon" class="material-symbols-rounded text-[17px]">favorite</span>
+                </button>
+                <button id="close-reader-btn" type="button" class="w-8 h-8 rounded-full border border-current/25 hover:bg-black/10 flex items-center justify-center transition-colors" aria-label="Close">
+                  <span class="material-symbols-rounded text-[17px]">close</span>
+                </button>
+              </div>
+            </div>
+
+            <p id="kiss-mode-hint" class="hidden text-[10px] font-semibold text-center py-1 px-2.5 rounded-full bg-burgundy text-cream">
+              Tap anywhere on the page — tap 💋 again when done
+            </p>
+          </div>
+
+          <div id="reader-burn-banner" class="hidden relative z-20 mb-4 px-3 py-2 rounded-xl bg-burgundy/15 border border-burgundy/35 flex items-center gap-2 text-[11px] font-semibold text-burgundy">
+            <span class="material-symbols-rounded icon-filled text-[15px] animate-heartbeat">local_fire_department</span>
+            <span id="reader-burn-text">Deletes after closing 🔥</span>
+          </div>
+
+          <div class="relative z-20">
+            <h3 id="reader-title" class="font-display text-xl sm:text-3xl font-semibold mb-3 break-words"></h3>
+            <p id="reader-salutation" class="font-letter italic text-lg sm:text-2xl opacity-90 mb-3"></p>
+            <div id="reader-body" class="font-letter text-lg sm:text-xl leading-8 whitespace-pre-wrap break-words mb-6"></div>
+          </div>
+
+          <div id="reader-polaroid-wrap" class="hidden relative z-20 my-6 flex justify-center">
+            <div class="polaroid-card relative bg-[#FFFDF9] text-[#312422] p-2.5 pb-4 rounded-xl shadow-xl border border-gold/25 max-w-[235px] w-full">
+              <span class="absolute -top-2 left-1/2 -translate-x-1/2 w-10 h-3.5 bg-gold/35 rounded-sm"></span>
+              <img id="reader-polaroid-img" alt="Photo" class="w-full aspect-square object-cover rounded-md bg-parchment" />
+              <p id="reader-polaroid-caption" class="mt-2.5 text-center font-handwritten text-lg text-rosewood leading-tight"></p>
+            </div>
+          </div>
+
+          <div id="reader-scratch-wrap" class="hidden relative z-20 my-6">
+            <div class="rounded-2xl border border-gold/50 bg-gradient-to-br from-[#2B0C18] to-[#17060D] text-[#FCECEF] p-4 text-center relative overflow-hidden shadow-lg">
+              <div class="relative min-h-[76px] rounded-xl bg-black/30 border border-rose-300/20 flex items-center justify-center p-3 overflow-hidden">
+                <p id="reader-scratch-text" class="font-letter italic text-lg sm:text-xl text-rose-100 select-none px-2"></p>
+                <canvas id="scratch-canvas" class="absolute inset-0 w-full h-full cursor-pointer touch-none rounded-xl"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div id="reader-whisper-wrap" class="hidden relative z-20 my-6">
+            <div id="reader-whisper-box" class="relative overflow-hidden rounded-2xl border border-burgundy/35 bg-gradient-to-r from-burgundy/15 via-rosewood/15 to-burgundy/15 p-3.5 sm:p-4 text-center cursor-pointer select-none touch-none">
+              <div id="whisper-progress" class="absolute inset-y-0 left-0 w-0 bg-burgundy/25 pointer-events-none"></div>
+              <div class="relative z-10">
+                <p class="text-[10px] uppercase tracking-widest font-semibold opacity-80 mb-1 flex items-center justify-center gap-1">
+                  <span class="material-symbols-rounded icon-filled text-[13px] text-burgundy animate-heartbeat">whatshot</span>
+                  <span id="whisper-hint-label">Hold to read</span>
+                </p>
+                <p id="reader-whisper-text" class="whisper-blur font-letter italic text-base sm:text-xl font-medium"></p>
+              </div>
+            </div>
+          </div>
+
+          <div id="reader-coupon-wrap" class="hidden relative z-20 my-6">
+            <div class="rounded-2xl border-2 border-dashed border-gold/60 bg-gradient-to-br from-burgundy/10 via-gold/10 to-blush/20 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="space-y-0.5 min-w-0">
+                <p class="text-[10px] uppercase tracking-widest font-semibold opacity-75 flex items-center gap-1">
+                  <span class="material-symbols-rounded icon-filled text-[13px] text-gold">confirmation_number</span>
+                  <span>Coupon</span>
+                </p>
+                <p id="reader-coupon-text" class="font-display text-sm sm:text-base font-semibold break-words"></p>
+              </div>
+              <button id="claim-coupon-btn" type="button" class="px-4 py-1.5 rounded-full bg-burgundy text-cream text-xs font-semibold shadow-sm hover:brightness-110 active:scale-95 shrink-0 flex items-center justify-center gap-1">
+                <span>Claim</span>
+              </button>
+              <span id="coupon-claimed-badge" class="hidden px-3 py-1 rounded-full bg-burgundy/15 border border-burgundy/30 text-burgundy text-[11px] font-semibold shrink-0 inline-flex items-center justify-center gap-1">
+                <span class="material-symbols-rounded icon-filled text-[13px]">verified</span>
+                <span>Claimed</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="relative z-20 mb-5 flex items-end justify-between gap-3">
+            <div>
+              <p id="reader-closing" class="font-letter italic text-lg sm:text-xl opacity-85"></p>
+              <p class="font-display text-xl sm:text-2xl font-semibold mt-0.5 flex items-center gap-1.5">
+                <span>Bittu</span>
+                <span class="material-symbols-rounded icon-filled text-[16px] text-burgundy/80">favorite</span>
+              </p>
+            </div>
+            <div id="reader-signature-kiss" class="hidden text-3xl sm:text-4xl -rotate-12 opacity-90 drop-shadow">💋</div>
+          </div>
+
+          <div class="relative z-20 pt-4 border-t border-current/15 space-y-3">
+            <div id="reactions-bar" class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-emoji="💋" class="reaction-btn px-2.5 py-1 rounded-full text-xs sm:text-sm border border-current/25 hover:bg-black/10 transition-all flex items-center gap-1"><span>💋</span><span class="reaction-count text-[11px] opacity-80">0</span></button>
+              <button type="button" data-emoji="🥰" class="reaction-btn px-2.5 py-1 rounded-full text-xs sm:text-sm border border-current/25 hover:bg-black/10 transition-all flex items-center gap-1"><span>🥰</span><span class="reaction-count text-[11px] opacity-80">0</span></button>
+              <button type="button" data-emoji="🥹" class="reaction-btn px-2.5 py-1 rounded-full text-xs sm:text-sm border border-current/25 hover:bg-black/10 transition-all flex items-center gap-1"><span>🥹</span><span class="reaction-count text-[11px] opacity-80">0</span></button>
+              <button type="button" data-emoji="❤️‍🔥" class="reaction-btn px-2.5 py-1 rounded-full text-xs sm:text-sm border border-current/25 hover:bg-black/10 transition-all flex items-center gap-1"><span>❤️‍🔥</span><span class="reaction-count text-[11px] opacity-80">0</span></button>
+              <button type="button" data-emoji="🌹" class="reaction-btn px-2.5 py-1 rounded-full text-xs sm:text-sm border border-current/25 hover:bg-black/10 transition-all flex items-center gap-1"><span>🌹</span><span class="reaction-count text-[11px] opacity-80">0</span></button>
+            </div>
+
+            <div id="ps-display" class="hidden rounded-xl bg-black/[0.06] border border-current/20 p-3">
+              <div class="flex items-center justify-between gap-2 mb-0.5">
+                <p class="text-[10px] uppercase tracking-widest opacity-80 flex items-center gap-1">
+                  <span class="material-symbols-rounded icon-filled text-[12px] text-burgundy">favorite</span>
+                  <span>P.S. from Vivi</span>
+                </p>
+                <button id="ps-edit-btn" type="button" class="hidden text-[10px] uppercase tracking-wider opacity-75 hover:opacity-100 inline-flex items-center gap-0.5">
+                  <span class="material-symbols-rounded text-[13px]">edit</span> Edit
+                </button>
+              </div>
+              <p id="ps-text" class="font-letter italic text-base sm:text-lg whitespace-pre-wrap break-words"></p>
+            </div>
+
+            <form id="reply-form" class="flex items-center gap-1.5">
+              <input id="reply-input" type="text" placeholder="Write a P.S..." autocomplete="off" class="flex-1 min-w-0 h-9 px-3.5 rounded-full bg-black/[0.06] border border-current/25 text-xs sm:text-sm placeholder:opacity-55 focus:outline-none focus:border-burgundy/60" />
+              <button id="reply-submit-btn" type="submit" class="h-9 px-3.5 rounded-full bg-burgundy text-cream text-xs font-semibold hover:brightness-110 active:scale-95 disabled:opacity-50 shrink-0 flex items-center gap-1">
+                <span class="material-symbols-rounded icon-filled text-[14px]">favorite</span>
+                <span id="reply-submit-label">Send P.S.</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

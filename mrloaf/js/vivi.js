@@ -1,5 +1,11 @@
 import { requireAuth } from './auth.js';
-import { fetchVaultState } from './storage.js';
+import {
+  fetchLiveState,
+  getCachedLettersLocal,
+  getLastLocalLettersRev,
+  setLastLocalLettersRev,
+  syncLettersIncremental,
+} from './storage.js';
 import {
   mountSharedShell,
   processIncomingPulse,
@@ -25,6 +31,8 @@ if (role) {
   let chatView = null;
   let lettersView = null;
   let lastErr = '';
+  let lastLettersSyncAt = 0;
+  let isSyncingLetters = false;
 
   function switchTab(tabId) {
     if (!validTabs.includes(tabId)) return;
@@ -32,14 +40,13 @@ if (role) {
     Object.entries(sections).forEach(([id, el]) => {
       if (el) el.classList.toggle('hidden', id !== tabId);
     });
-    document.body.classList.toggle('pb-24', tabId !== 'chat');
-    document.body.classList.toggle('sm:pb-28', tabId !== 'chat');
     if (window.location.hash !== `#${tabId}`) {
       history.replaceState(null, '', `#${tabId}`);
     }
     setShellActiveTab(tabId);
     if (tabId === 'chat') chatView?.onShow();
-    refresh();
+    if (tabId === 'letters') syncLetters();
+    refreshLive();
   }
 
   mountSharedShell({
@@ -57,19 +64,43 @@ if (role) {
   Object.entries(sections).forEach(([id, el]) => {
     if (el) el.classList.toggle('hidden', id !== activeTab);
   });
-  document.body.classList.toggle('pb-24', activeTab !== 'chat');
-  document.body.classList.toggle('sm:pb-28', activeTab !== 'chat');
 
-  let pollTimer = null;
-  async function refresh() {
+  // Render cached letters immediately from IndexedDB
+  const initialCached = await getCachedLettersLocal();
+  if (initialCached.length) {
+    lettersView.applyState({ letters: initialCached });
+  }
+
+  async function syncLetters(forceChangedIds = []) {
+    if (isSyncingLetters) return;
+    isSyncingLetters = true;
     try {
-      const data = await fetchVaultState(role);
+      const letters = await syncLettersIncremental(forceChangedIds);
+      lastLettersSyncAt = Date.now();
+      lettersView.applyState({ letters });
+    } catch (_) {}
+    finally {
+      isSyncingLetters = false;
+    }
+  }
+
+  async function refreshLive() {
+    try {
+      const live = await fetchLiveState(role);
       lastErr = '';
-      lettersView.applyState(data);
-      chatView.applyState(data);
-      updatePartnerPresenceUI(data.partnerPresence, role);
-      if (data.pulse) processIncomingPulse(data.pulse, role);
-      updateChatBadge(data.chat?.messages || [], role, activeTab);
+      chatView.applyState(live);
+      updatePartnerPresenceUI(live.partnerPresence, role);
+      if (live.pulse) processIncomingPulse(live.pulse, role);
+      updateChatBadge(live.chat?.messages || [], role, activeTab);
+
+      const remoteRev = Number(live.lettersMeta?.rev || 0);
+      const localRev = await getLastLocalLettersRev();
+      if (remoteRev > localRev) {
+        await setLastLocalLettersRev(remoteRev);
+        await syncLetters(live.lettersMeta?.changedId ? [live.lettersMeta.changedId] : []);
+      } else if (Date.now() - lastLettersSyncAt > 30000) {
+        await syncLetters();
+      }
     } catch (err) {
       const msg = err?.message || 'Could not load';
       if (msg !== lastErr) {
@@ -79,14 +110,16 @@ if (role) {
     }
   }
 
+  let pollTimer = null;
   function scheduleLoop() {
     clearTimeout(pollTimer);
     pollTimer = setTimeout(async () => {
-      await refresh();
+      if (!document.hidden) await refreshLive();
       scheduleLoop();
-    }, activeTab === 'chat' ? 2800 : 6500);
+    }, activeTab === 'chat' ? 3000 : 6000);
   }
 
-  await refresh();
+  await syncLetters();
+  await refreshLive();
   scheduleLoop();
 }
