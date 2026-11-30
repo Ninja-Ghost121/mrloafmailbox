@@ -1,0 +1,341 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+button, input, textarea, select, label {
+  touch-action: manipulation;
+}
+
+.material-symbols-rounded {
+  font-variation-settings: 'FILL' 0, 'wght' 450, 'GRAD' 0, 'opsz' 24;
+  user-select: none;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.icon-filled {
+  font-variation-settings: 'FILL' 1, 'wght' 450, 'GRAD' 0, 'opsz' 24;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Warm Parchment Backdrop */
+.paper-bg {
+  background-color: #FBF5EE;
+  background-image:
+    radial-gradient(at 10% 8%, rgba(247, 220, 224, 0.72) 0px, transparent 50%),
+    radial-gradient(at 90% 12%, rgba(201, 162, 91, 0.18) 0px, transparent 44%),
+    radial-gradient(at 85% 88%, rgba(247, 220, 224, 0.58) 0px, transparent 50%),
+    radial-gradient(at 15% 82%, rgba(236, 200, 212, 0.42) 0px, transparent 48%);
+  transition: background-color 0.45s ease, color 0.45s ease;
+}
+
+/* After Dark Velvet Candlelight Mode */
+body.after-dark {
+  background-color: #12060B !important;
+  color: #F9E5EA !important;
+  background-image:
+    radial-gradient(at 14% 12%, rgba(168, 28, 60, 0.42) 0px, transparent 52%),
+    radial-gradient(at 88% 18%, rgba(217, 152, 72, 0.22) 0px, transparent 46%),
+    radial-gradient(at 80% 85%, rgba(139, 30, 50, 0.34) 0px, transparent 52%),
+    radial-gradient(at 18% 82%, rgba(92, 22, 46, 0.38) 0px, transparent 50%) !important;
+}
+
+body.after-dark::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: inset 0 0 95px 24px rgba(139, 30, 50, 0.36);
+  animation: darkVignette 4.5s ease-in-out infinite;
+}
+
+@keyframes darkVignette {
+  0%, 100% { box-shadow: inset 0 0 85px 20px rgba(139, 30, 50, 0.32); }
+  50% { box-shadow: inset 0 0 125px 34px rgba(217, 130, 72, 0.28); }
+}
+
+body.after-dark .ad-surface {
+  background-color: rgba(31, 11, 20, 0.92) !important;
+  border-color: rgba(235, 165, 180, 0.22) !important;
+  color: #FBECEF !important;
+}
+
+body.after-dark .ad-pill {
+  background-color: rgba(46, 16, 29, 0.9) !important;
+  border-color: rgba(235, 165, 180, 0.22) !important;
+  color: #F8DCE3 !important;
+}
+
+body.after-dark .ad-muted {
+  color: #D7A8B5 !important;
+}
+
+body.after-dark .ad-heading {
+  color: #FFF0F3 !important;
+}
+
+/* Tactile Paper Textures */
+.tex-linen {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(139, 30, 50, 0.03) 0px, rgba(139, 30, 50, 0.03) 1px, transparent 1px, transparent 5px),
+    repeating-linear-gradient(90deg, rgba(139, 30, 50, 0.025) 0px, rgba(139, 30, 50, 0.025) 1px, transparent 1px, transparent 5px);
+}
+.tex-lined {
+  background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, rgba(139, 30, 50, 0.13) 31px, rgba(139, 30, 50, 0.13) 32px);
+}
+.tex-petals {
+  background-image:
+    radial-gradient(circle at 14% 18%, rgba(217, 100, 128, 0.18) 0%, transparent 28%),
+    radial-gradient(circle at 86% 24%, rgba(217, 100, 128, 0.15) 0%, transparent 26%),
+    radial-gradient(circle at 76% 82%, rgba(201, 162, 91, 0.17) 0%, transparent 30%),
+    radial-gradient(circle at 18% 86%, rgba(217, 100, 128, 0.15) 0%, transparent 26%);
+}
+.tex-vintage {
+  background-image:
+    radial-gradient(ellipse at center, transparent 48%, rgba(120, 70, 35, 0.18) 100%),
+    repeating-linear-gradient(45deg, rgba(120, 70, 35, 0.03) 0px, rgba(120, 70, 35, 0.03) 2px, transparent 2px, transparent 7px);
+}
+.tex-starlight {
+  background-image:
+    radial-gradient(1.8px 1.8px at 12% 18%, rgba(232, 202, 136, 0.8) 50%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 28% 72%, rgba(232, 202, 136, 0.65) 50%, transparent 100%),
+    radial-gradient(2.2px 2.2px at 54% 22%, rgba(247, 220, 224, 0.75) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 78% 15%, rgba(232, 202, 136, 0.8) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 88% 66%, rgba(247, 220, 224, 0.7) 50%, transparent 100%),
+    radial-gradient(1.6px 1.6px at 42% 86%, rgba(232, 202, 136, 0.65) 50%, transparent 100%);
+}
+.tex-silky {
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0%, transparent 45%, rgba(201, 162, 91, 0.11) 100%);
+}
+.tex-lace {
+  background-image:
+    radial-gradient(circle at 0 0, rgba(139, 30, 50, 0.08) 2px, transparent 2.5px),
+    radial-gradient(circle at 8px 8px, rgba(201, 162, 91, 0.08) 2px, transparent 2.5px);
+  background-size: 16px 16px;
+}
+.tex-dots {
+  background-image: radial-gradient(rgba(139, 30, 50, 0.1) 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+.tex-watercolor {
+  background-image:
+    radial-gradient(ellipse at 20% 15%, rgba(224, 122, 146, 0.2) 0%, transparent 45%),
+    radial-gradient(ellipse at 85% 80%, rgba(214, 166, 98, 0.18) 0%, transparent 48%),
+    radial-gradient(ellipse at 70% 20%, rgba(182, 132, 198, 0.14) 0%, transparent 40%);
+}
+.tex-velvet {
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.12) 0%, transparent 65%),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 2px, transparent 2px, transparent 6px);
+}
+.tex-rain {
+  background-image:
+    repeating-linear-gradient(108deg, transparent 0px, transparent 18px, rgba(255, 255, 255, 0.13) 18px, rgba(255, 255, 255, 0.13) 19px, transparent 19px, transparent 38px),
+    radial-gradient(circle at 22% 80%, rgba(147, 197, 253, 0.1) 0%, transparent 40%);
+}
+
+/* Letter Inner Ornate Frame */
+.letter-inner-frame {
+  position: relative;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* Letter Effects */
+@keyframes candleFlicker {
+  0%, 100% {
+    box-shadow: inset 0 0 42px 8px rgba(245, 166, 65, 0.34), 0 0 28px rgba(245, 158, 56, 0.32);
+  }
+  35% {
+    box-shadow: inset 0 0 60px 14px rgba(255, 184, 77, 0.48), 0 0 40px rgba(245, 140, 48, 0.44);
+  }
+  70% {
+    box-shadow: inset 0 0 48px 10px rgba(235, 140, 52, 0.38), 0 0 32px rgba(235, 130, 48, 0.36);
+  }
+}
+.effect-candlelight {
+  animation: candleFlicker 2.8s ease-in-out infinite;
+}
+
+@keyframes shimmerSweep {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(220%) skewX(-18deg); }
+}
+.effect-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.effect-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(90deg, transparent, rgba(255, 232, 160, 0.42), rgba(255, 255, 255, 0.35), transparent);
+  animation: shimmerSweep 3.4s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 15;
+}
+
+@keyframes roseAuraPulse {
+  0%, 100% {
+    box-shadow: inset 0 0 38px 6px rgba(190, 30, 70, 0.25), 0 0 24px rgba(190, 30, 70, 0.24);
+  }
+  50% {
+    box-shadow: inset 0 0 58px 14px rgba(225, 50, 92, 0.42), 0 0 38px rgba(225, 50, 92, 0.38);
+  }
+}
+.effect-roseaura {
+  animation: roseAuraPulse 3.2s ease-in-out infinite;
+}
+
+/* Polaroid & Hold-to-Reveal Whisper */
+.polaroid-card {
+  transform: rotate(-1.5deg);
+  transition: transform 0.3s ease;
+}
+.polaroid-card:hover { transform: rotate(0deg) scale(1.02); }
+.whisper-blur {
+  filter: blur(8px);
+  user-select: none;
+  transition: filter 0.3s ease, transform 0.3s ease;
+}
+.whisper-revealed .whisper-blur {
+  filter: blur(0px);
+  transform: scale(1.01);
+}
+
+/* Interactive Touch Ripple & Sparks */
+@keyframes touchRipple {
+  0% { transform: translate(-50%, -50%) scale(0.15); opacity: 0.78; }
+  100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+}
+.tap-ripple {
+  position: fixed;
+  width: 46px;
+  height: 46px;
+  border-radius: 9999px;
+  border: 2px solid rgba(225, 92, 128, 0.65);
+  box-shadow: 0 0 18px rgba(244, 114, 152, 0.45);
+  pointer-events: none;
+  z-index: 95;
+  animation: touchRipple 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes sparkFly {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0.1); opacity: 0; }
+}
+.glitter-spark {
+  position: fixed;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 96;
+  animation: sparkFly 0.65s ease-out forwards;
+}
+
+/* Ambient Bokeh Hearts & Embers */
+@keyframes bokehFloat {
+  0% { transform: translateY(108vh) translateX(0) scale(0.7); opacity: 0; }
+  15% { opacity: var(--op, 0.38); }
+  85% { opacity: var(--op, 0.38); }
+  100% { transform: translateY(-12vh) translateX(var(--drift, 24px)) scale(1.15); opacity: 0; }
+}
+.bokeh-particle {
+  position: fixed;
+  pointer-events: none;
+  animation: bokehFloat var(--dur, 12s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+/* Full-Screen Pulse Takeover */
+@keyframes screenPulseGlow {
+  0%, 100% {
+    box-shadow: inset 0 0 90px 25px rgba(190, 24, 65, 0.6), inset 0 0 170px 45px rgba(139, 30, 50, 0.4);
+    background-color: rgba(24, 6, 14, 0.88);
+  }
+  20% {
+    box-shadow: inset 0 0 155px 55px rgba(244, 63, 94, 0.9), inset 0 0 250px 85px rgba(190, 24, 65, 0.65);
+    background-color: rgba(56, 10, 28, 0.93);
+  }
+  52% {
+    box-shadow: inset 0 0 135px 42px rgba(244, 63, 94, 0.78), inset 0 0 220px 70px rgba(190, 24, 65, 0.52);
+    background-color: rgba(44, 8, 22, 0.9);
+  }
+}
+@keyframes pulseRingOut {
+  0% { transform: scale(0.75); opacity: 0.9; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+.pulse-screen-glow { animation: screenPulseGlow 1.3s ease-in-out infinite; }
+.pulse-ring { animation: pulseRingOut 1.3s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+
+@keyframes crimsonFlash {
+  0% { opacity: 0; }
+  30% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+.crimson-flash-anim { animation: crimsonFlash 0.85s ease-out forwards; }
+
+/* Chat Wallpapers */
+.chat-wall-blush {
+  background-color: #FDF2F4;
+  background-image:
+    radial-gradient(at 15% 15%, rgba(244, 182, 198, 0.45) 0, transparent 52%),
+    radial-gradient(at 85% 82%, rgba(201, 162, 91, 0.16) 0, transparent 50%);
+}
+.chat-wall-velvet {
+  background-color: #1A0810;
+  background-image:
+    radial-gradient(at 20% 15%, rgba(168, 28, 60, 0.4) 0, transparent 55%),
+    radial-gradient(at 85% 85%, rgba(120, 20, 50, 0.35) 0, transparent 55%);
+}
+.chat-wall-midnight {
+  background-color: #111526;
+  background-image:
+    radial-gradient(1.5px 1.5px at 18% 22%, rgba(245, 214, 150, 0.7) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 78% 18%, rgba(247, 200, 212, 0.65) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 62% 72%, rgba(245, 214, 150, 0.6) 50%, transparent 100%),
+    radial-gradient(at 80% 80%, rgba(139, 30, 50, 0.28) 0, transparent 55%);
+}
+
+/* Chat Typing Hearts */
+@keyframes typingHeart {
+  0%, 80%, 100% { transform: scale(0.75) translateY(0); opacity: 0.45; }
+  40% { transform: scale(1.2) translateY(-4px); opacity: 1; }
+}
+.typing-heart-1 { animation: typingHeart 1.1s infinite 0s; }
+.typing-heart-2 { animation: typingHeart 1.1s infinite 0.18s; }
+.typing-heart-3 { animation: typingHeart 1.1s infinite 0.36s; }
+
+/* Mr. Loaf Articulated Legs */
+@keyframes legStrideA { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(20deg); } }
+@keyframes legStrideB { 0%, 100% { transform: rotate(20deg); } 50% { transform: rotate(-20deg); } }
+@keyframes legKneadA { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px) rotate(-12deg); } }
+@keyframes legKneadB { 0%, 100% { transform: translateY(-4px) rotate(-12deg); } 50% { transform: translateY(0); } }
+.cat-walking #cat-leg-fl, .cat-walking #cat-leg-br { animation: legStrideA 0.42s ease-in-out infinite; }
+.cat-walking #cat-leg-fr, .cat-walking #cat-leg-bl { animation: legStrideB 0.42s ease-in-out infinite; }
+.cat-zooming #cat-leg-fl, .cat-zooming #cat-leg-fr { animation: legStrideA 0.2s ease-in-out infinite; }
+.cat-zooming #cat-leg-bl, .cat-zooming #cat-leg-br { animation: legStrideB 0.2s ease-in-out infinite; }
+.cat-kneading #cat-leg-fl { animation: legKneadA 0.56s ease-in-out infinite; }
+.cat-kneading #cat-leg-fr { animation: legKneadB 0.56s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
