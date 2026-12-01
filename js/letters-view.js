@@ -482,7 +482,7 @@ export function initLettersView({ userRole }) {
     const effKey = (letter.meta?.effect && LETTER_EFFECTS[letter.meta.effect]) ? letter.meta.effect : style.effect;
     const eff = LETTER_EFFECTS[effKey] || LETTER_EFFECTS.none;
 
-    els.readerPaper.className = `w-full max-h-[92dvh] overflow-y-auto overscroll-contain rounded-2xl sm:rounded-3xl border shadow-2xl p-2 sm:p-3.5 relative ${theme.bg} ${theme.text} ${theme.border} ${tex.cls}`;
+    els.readerPaper.className = `flex-1 min-h-0 w-full max-h-[92dvh] overflow-y-auto overscroll-contain scroll-smooth-touch rounded-2xl sm:rounded-3xl border shadow-2xl p-2 sm:p-3.5 relative ${theme.bg} ${theme.text} ${theme.border} ${tex.cls}`;
     els.readerInnerFrame.className = `letter-inner-frame rounded-xl sm:rounded-2xl p-4 sm:p-7 relative ${eff.cls}`;
     els.readerPaper.scrollTop = 0;
 
@@ -826,6 +826,12 @@ export function initLettersView({ userRole }) {
   els.closeSealedBtn.addEventListener('click', closeReaderModal);
   els.closeReaderBtn.addEventListener('click', closeReaderModal);
   els.readerBackdrop.addEventListener('click', closeReaderModal);
+
+  els.readerModal.addEventListener('wheel', (e) => {
+    if (els.unfoldedStage.classList.contains('hidden')) return;
+    if (e.target.closest('#reader-paper')) return;
+    els.readerPaper.scrollTop += e.deltaY;
+  }, { passive: true });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !els.readerModal.classList.contains('hidden')) {

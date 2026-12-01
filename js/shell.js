@@ -428,7 +428,7 @@ export function mountSharedShell({ role, initialTab, onTabChange }) {
   const navHtml = navItems.map(item => {
     const active = item.id === initialTab;
     return `
-      <button type="button" data-tab="${item.id}" class="shell-nav-btn flex-1 sm:flex-none px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${active ? 'bg-burgundy text-cream shadow-sm' : 'text-mutedink'}">
+      <button type="button" data-tab="${item.id}" class="shell-nav-btn flex-1 sm:flex-none min-w-0 whitespace-nowrap px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${active ? 'bg-burgundy text-cream shadow-sm' : 'text-mutedink'}">
         <span class="material-symbols-rounded text-[14px]">${item.icon}</span>
         <span>${item.label}</span>
         ${item.hasBadge ? '<span id="nav-chat-badge" class="hidden min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold inline-flex items-center justify-center">0</span>' : ''}
@@ -445,9 +445,9 @@ export function mountSharedShell({ role, initialTab, onTabChange }) {
   if (headerMount) {
     headerMount.className = 'sticky top-0 z-30 shrink-0 w-full';
     headerMount.innerHTML = `
-      <header id="app-header" class="ad-surface w-full backdrop-blur-md bg-parchment/92 border-b border-gold/25">
-        <div class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-y-2 gap-x-3">
-          <div class="flex items-center gap-2.5 min-w-0">
+      <header id="app-header" class="ad-surface w-full backdrop-blur-md bg-parchment/95 border-b border-gold/25">
+        <div class="w-full max-w-6xl mx-auto px-3 sm:px-6 pt-2 pb-1.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
             <div class="w-8 h-8 rounded-full bg-gradient-to-br from-burgundy to-rosewood flex items-center justify-center text-cream shrink-0 shadow-sm ring-2 ring-blush/80">
               <span class="material-symbols-rounded icon-filled text-[16px]">favorite</span>
             </div>
@@ -456,10 +456,6 @@ export function mountSharedShell({ role, initialTab, onTabChange }) {
               <span id="header-streak-badge" class="hidden ad-muted text-[10px] font-semibold text-burgundy/85 block leading-tight truncate"></span>
             </div>
           </div>
-
-          <nav class="order-3 w-full sm:order-none sm:w-auto ad-pill flex items-center bg-cream border border-gold/25 rounded-full p-0.5 shadow-sm">
-            ${navHtml}
-          </nav>
 
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="pulse-open-btn" type="button" title="Send Heartbeat" class="h-8 px-2.5 sm:px-3 rounded-full text-[11px] font-semibold text-cream bg-gradient-to-r from-burgundy via-rose-600 to-burgundy shadow-sm hover:brightness-110 active:scale-95 transition-all flex items-center gap-1">
@@ -479,6 +475,12 @@ export function mountSharedShell({ role, initialTab, onTabChange }) {
           </div>
         </div>
 
+        <div class="w-full max-w-6xl mx-auto px-3 sm:px-6 pb-2">
+          <nav class="ad-pill w-full sm:w-auto sm:inline-flex items-center bg-cream border border-gold/25 rounded-full p-0.5 shadow-sm flex">
+            ${navHtml}
+          </nav>
+        </div>
+
         <div class="border-t border-gold/15 bg-black/[0.02]">
           <div class="w-full max-w-6xl mx-auto px-3 sm:px-6 py-1 flex items-center justify-between gap-2 text-[10px]">
             <div class="inline-flex items-center gap-1.5 min-w-0 truncate font-medium">
@@ -495,6 +497,15 @@ export function mountSharedShell({ role, initialTab, onTabChange }) {
       </header>
     `;
   }
+
+  const appShellEl = document.getElementById('app-shell');
+  appShellEl?.addEventListener('wheel', (e) => {
+    const tabChat = document.getElementById('tab-chat');
+    const chatMessages = document.getElementById('chat-messages');
+    if (!tabChat || !chatMessages || tabChat.classList.contains('hidden')) return;
+    if (e.target.closest('#chat-messages, #reader-modal, #pulse-modal')) return;
+    chatMessages.scrollTop += e.deltaY;
+  }, { passive: true });
 
   document.body.insertAdjacentHTML('beforeend', `
     <div id="pulse-modal" class="hidden fixed inset-0 z-[75] bg-[#1C070F]/75 backdrop-blur-md flex items-center justify-center p-4">

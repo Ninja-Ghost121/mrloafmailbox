@@ -72,13 +72,13 @@ export function initChatView({ userRole, isVisible }) {
     els.chatWallLabel.textContent = wall.label;
 
     if (wall.dark) {
-      els.chatTopbar.className = 'shrink-0 px-3 sm:px-5 py-2 border-b border-rose-300/20 bg-[#1B0912]/88 text-rose-50 backdrop-blur-md flex items-center justify-between gap-2';
-      els.chatComposerDock.className = 'shrink-0 border-t border-rose-300/20 bg-[#1B0912]/92 text-rose-50 backdrop-blur-md px-2.5 sm:px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-1.5';
+      els.chatTopbar.className = 'shrink-0 px-3 sm:px-6 py-2.5 border-b border-rose-300/20 bg-[#1B0912]/90 text-rose-50 backdrop-blur-md';
+      els.chatComposerDock.className = 'shrink-0 border-t border-rose-300/20 bg-[#1B0912]/95 text-rose-50 backdrop-blur-md px-2.5 sm:px-6 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]';
       els.chatTypingBar.classList.add('text-rose-200');
       els.chatTypingBar.classList.remove('text-rosewood');
     } else {
-      els.chatTopbar.className = 'shrink-0 px-3 sm:px-5 py-2 border-b border-gold/20 bg-white/80 text-rosewood backdrop-blur-md flex items-center justify-between gap-2';
-      els.chatComposerDock.className = 'shrink-0 border-t border-gold/20 bg-white/92 text-ink backdrop-blur-md px-2.5 sm:px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-1.5';
+      els.chatTopbar.className = 'shrink-0 px-3 sm:px-6 py-2.5 border-b border-gold/20 bg-white/85 text-rosewood backdrop-blur-md';
+      els.chatComposerDock.className = 'shrink-0 border-t border-gold/20 bg-white/95 text-ink backdrop-blur-md px-2.5 sm:px-6 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]';
       els.chatTypingBar.classList.add('text-rosewood');
       els.chatTypingBar.classList.remove('text-rose-200');
     }

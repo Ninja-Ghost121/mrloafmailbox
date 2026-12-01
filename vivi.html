@@ -93,7 +93,7 @@
     <main id="main-container" class="w-full flex-1 flex flex-col min-h-0">
       <!-- LETTERS TAB -->
       <section id="tab-letters" class="w-full max-w-6xl mx-auto px-3.5 sm:px-6 pt-4 pb-28 space-y-4">
-        <div class="ad-surface bg-cream/92 border border-gold/30 rounded-2xl p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="ad-surface bg-cream/95 border border-gold/30 rounded-2xl p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div class="flex items-center gap-2 min-w-0">
             <span id="mailbox-flag-dot" class="w-2.5 h-2.5 rounded-full bg-gold/40 shrink-0"></span>
             <h2 id="mailbox-headline" class="ad-heading font-display text-base sm:text-lg font-semibold text-rosewood truncate">Mailbox</h2>
@@ -140,9 +140,10 @@
       </section>
 
       <!-- CHAT TAB -->
-      <section id="tab-chat" class="hidden w-full max-w-4xl mx-auto flex-1 flex flex-col min-h-0 overflow-hidden sm:py-3 sm:px-4">
-        <div id="chat-frame" class="flex-1 min-h-0 flex flex-col overflow-hidden sm:rounded-3xl sm:border sm:border-gold/30 sm:shadow-xl chat-wall-blush">
-        <div id="chat-topbar" class="shrink-0 px-3 sm:px-5 py-2.5 border-b border-gold/20 bg-white/75 backdrop-blur-md flex items-center justify-between gap-2">
+      <section id="tab-chat" class="hidden w-full flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div id="chat-frame" class="flex-1 min-h-0 flex flex-col overflow-hidden chat-wall-blush">
+        <div id="chat-topbar" class="shrink-0 px-3 sm:px-6 py-2.5 border-b border-gold/20 bg-white/85 backdrop-blur-md">
+          <div class="w-full max-w-4xl mx-auto flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-full bg-gradient-to-br from-rose-500 to-burgundy text-white flex items-center justify-center text-sm shadow-sm shrink-0">💋</div>
             <div class="min-w-0">
@@ -160,11 +161,12 @@
               <span>💋</span>
             </button>
           </div>
+          </div>
         </div>
 
-        <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth-touch px-3 sm:px-5 py-3 space-y-2.5"></div>
+        <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-smooth-touch px-3 sm:px-[max(1.5rem,calc((100%-54rem)/2))] py-3 space-y-2.5"></div>
 
-        <div id="chat-typing-bar" class="hidden shrink-0 px-4 py-1 text-[11px] font-medium flex items-center gap-1.5">
+        <div id="chat-typing-bar" class="hidden shrink-0 px-4 sm:px-[max(1.5rem,calc((100%-54rem)/2))] py-1 text-[11px] font-medium flex items-center gap-1.5">
           <span class="inline-flex items-center gap-0.5 text-rose-500">
             <span class="typing-heart-1 inline-block">♥</span>
             <span class="typing-heart-2 inline-block">♥</span>
@@ -173,7 +175,8 @@
           <span id="chat-typing-label" class="italic opacity-80">Typing...</span>
         </div>
 
-        <div id="chat-composer-dock" class="shrink-0 border-t border-gold/20 bg-white/90 backdrop-blur-md px-2.5 sm:px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-1.5">
+        <div id="chat-composer-dock" class="shrink-0 border-t border-gold/20 bg-white/95 backdrop-blur-md px-2.5 sm:px-6 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))]">
+          <div class="w-full max-w-4xl mx-auto space-y-1.5">
           <div id="chat-reply-bar" class="hidden px-2.5 py-1.5 rounded-xl bg-burgundy/10 border-l-2 border-burgundy flex items-center justify-between gap-2 text-[11px]">
             <div class="min-w-0">
               <p id="chat-reply-author" class="font-semibold text-[10px] text-burgundy"></p>
@@ -207,6 +210,7 @@
               <span class="material-symbols-rounded icon-filled text-[17px]">send</span>
             </button>
           </form>
+          </div>
         </div>
         </div>
       </section>
@@ -245,8 +249,8 @@
       </div>
     </div>
 
-    <div id="unfolded-stage" class="hidden relative z-10 w-full max-w-3xl max-h-[92dvh] flex flex-col animate-unfold">
-      <div id="reader-paper" class="w-full max-h-[92dvh] overflow-y-auto overscroll-contain scroll-smooth-touch rounded-2xl sm:rounded-3xl border shadow-2xl p-2 sm:p-3.5 relative">
+    <div id="unfolded-stage" class="hidden relative z-10 w-full max-w-3xl max-h-[92dvh] min-h-0 flex flex-col animate-unfold">
+      <div id="reader-paper" class="flex-1 min-h-0 w-full max-h-[92dvh] overflow-y-auto overscroll-contain scroll-smooth-touch rounded-2xl sm:rounded-3xl border shadow-2xl p-2 sm:p-3.5 relative">
         <div id="reader-inner-frame" class="letter-inner-frame rounded-xl sm:rounded-2xl p-4 sm:p-7 relative">
           <div id="reader-kisses-layer" class="pointer-events-none absolute inset-0 z-10 overflow-hidden rounded-xl sm:rounded-2xl"></div>
 
